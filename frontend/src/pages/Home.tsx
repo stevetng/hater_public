@@ -1,14 +1,19 @@
 import {
+  Alert,
   Box,
   Button,
   Container,
+  Divider,
   Grid,
+  Snackbar,
   TextField,
   Typography,
 } from "@mui/material";
-import React from "react";
+import React, { useState } from "react";
 
 export default function Home(): JSX.Element {
+  const [open, setOpen] = useState(false);
+
   return (
     <Container
       sx={{ p: 0, mr: 0, ml: 0 }}
@@ -35,8 +40,11 @@ export default function Home(): JSX.Element {
         </Typography>
 
         <form
-          action="#"
-          method="post"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setOpen(true);
+            setTimeout(() => setOpen(false), 3000); // Hide the pop-up after 3 seconds
+          }}
           style={{ display: "inline-block", textAlign: "left" }}
         >
           <TextField
@@ -63,6 +71,8 @@ export default function Home(): JSX.Element {
           </Button>
         </form>
       </Box>
+
+      <Divider />
 
       <Box sx={{ textAlign: "center", mb: 4 }}>
         <Typography variant="h4" gutterBottom>
@@ -125,6 +135,22 @@ export default function Home(): JSX.Element {
           </Grid>
         </Grid>
       </Box>
+
+      <Snackbar
+        open={open}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+      >
+        <Alert
+          severity="success"
+          sx={{
+            backgroundColor: "#fdecea",
+            color: "#b71c1c",
+            border: "1px solid #b71c1c",
+          }}
+        >
+          Subscribed
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }
