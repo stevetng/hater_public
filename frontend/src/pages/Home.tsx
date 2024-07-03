@@ -10,9 +10,41 @@ import {
   Typography,
 } from "@mui/material";
 import React, { useState } from "react";
+import { useMutation } from "../core/api";
+import { ProfileProps } from "../types/ProfileProps";
 
 export default function Home(): JSX.Element {
-  const [open, setOpen] = useState(false);
+  const [successfulSubscribe, setSuccessfulSubscribe] = useState(false);
+  const [unsuccessfulSubscribe, setUnsuccessfulSubscribe] = useState(false);
+  const [name, setName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [loading, setLoading] = useState(false);
+  const createProfile = useMutation("CreateProfile");
+
+  const attemptContinue = async (e: any) => {
+    e.preventDefault();
+
+    try {
+      setLoading(true);
+      const profileInfo = {
+        name: name,
+        email: "",
+        phone: phoneNumber,
+        status: "",
+        sends: 0,
+        createdAt: Date.now(),
+      } as ProfileProps;
+
+      const createProfileResponse = await createProfile.commit(profileInfo);
+      setLoading(false);
+      setSuccessfulSubscribe(true);
+      setTimeout(() => setSuccessfulSubscribe(false), 3000); // Hide the pop-up after 3 seconds
+    } catch (err) {
+      setLoading(false);
+      setUnsuccessfulSubscribe(true);
+      setTimeout(() => setUnsuccessfulSubscribe(false), 3000); // Hide the pop-up after 3 seconds
+    }
+  };
 
   return (
     <Container
@@ -39,37 +71,45 @@ export default function Home(): JSX.Element {
           directly to your phone.
         </Typography>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setOpen(true);
-            setTimeout(() => setOpen(false), 3000); // Hide the pop-up after 3 seconds
-          }}
-          style={{ display: "inline-block", textAlign: "left" }}
-        >
+        <Box p={4} component="form">
           <TextField
-            label="Name"
-            variant="outlined"
             id="name"
+            placeholder="Name"
             name="name"
-            required
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
+            autoComplete="name"
+            margin="normal"
+            variant="outlined"
             fullWidth
+            required
             sx={{ mb: 2 }}
           />
           <TextField
-            label="Phone Number"
-            variant="outlined"
-            id="phone"
-            name="phone"
+            id="phoneNumber"
+            placeholder="Phone number"
             type="tel"
-            required
+            name="phoneNumber"
+            onChange={(e) => setPhoneNumber(e.target.value)}
+            margin="normal"
+            variant="outlined"
             fullWidth
+            required
             sx={{ mb: 2 }}
           />
-          <Button variant="contained" color="primary" type="submit" fullWidth>
+          <Button
+            variant="contained"
+            color="primary"
+            fullWidth
+            onClick={async (e) => {
+              await attemptContinue(e);
+            }}
+            disabled={loading}
+          >
             Submit
           </Button>
-        </form>
+        </Box>
       </Box>
 
       <Divider />
@@ -136,21 +176,38 @@ export default function Home(): JSX.Element {
         </Grid>
       </Box>
 
-      <Snackbar
-        open={open}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity="success"
-          sx={{
-            backgroundColor: "#fdecea",
-            color: "#b71c1c",
-            border: "1px solid #b71c1c",
-          }}
+      <>
+        <Snackbar
+          open={successfulSubscribe}
+          anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
         >
-          Subscribed
-        </Alert>
-      </Snackbar>
+          <Alert
+            severity="success"
+            sx={{
+              backgroundColor: "#fdecea",
+              color: "#b71c1c",
+              border: "1px solid #b71c1c",
+            }}
+          >
+            Subscribed
+          </Alert>
+        </Snackbar>
+        <Snackbar
+          open={unsuccessfulSubscribe}
+          anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        >
+          <Alert
+            severity="error"
+            sx={{
+              backgroundColor: "#fdecea",
+              color: "#b71c1c",
+              border: "1px solid #b71c1c",
+            }}
+          >
+            Sorry, we were unable to subscribe you. Please try again.
+          </Alert>
+        </Snackbar>
+      </>
     </Container>
   );
 }

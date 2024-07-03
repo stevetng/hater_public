@@ -15,6 +15,7 @@ exports.get_profile = async function (req, res) {
 };
 
 exports.create_profile = async function (req, res) {
+  delete req.body._id;
   var new_user = new User(req.body);
 
   new_user.save(function (err, user) {
