@@ -10,15 +10,12 @@ export default function About(): JSX.Element {
       sx={{ marginTop: (x) => x.spacing(3), marginBottom: (x) => x.spacing(3) }}
     >
       <Typography variant="h1" gutterBottom>
-        About Automated Motivator
+        About Daily Hater
       </Typography>
       <Typography>
-        Automated Motivator was created with the intention to help motivate
-        people with positive daily messages.
-      </Typography>
-      <Typography>
-        Sent directly to your phone, you start your day off right without the
-        need for social media. That means no fluff, no ads, and no wasted time.
+        Do you not get enough hate? Everyone being too nice to you? Daily Hater
+        is here to help. Sign up for our daily hate messages and get the
+        negativity you deserve.
       </Typography>
     </Container>
   );

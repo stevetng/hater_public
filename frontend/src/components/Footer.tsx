@@ -40,7 +40,7 @@ export function Footer(): JSX.Element {
             </Link>
           </Box>
           <Typography variant="body2">
-            &copy; 2024 Automated Motivator. All rights reserved.
+            &copy; 2024 Daily Hater. All rights reserved.
           </Typography>
         </Container>
       </Box>

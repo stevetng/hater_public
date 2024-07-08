@@ -55,7 +55,7 @@ export default function Home(): JSX.Element {
     >
       <Box sx={{ textAlign: "center", mb: 4 }}>
         <Typography variant="h2" gutterBottom>
-          Welcome to Daily Motivation
+          Welcome to Daily Hater
         </Typography>
         <Typography variant="h5">
           Your daily dose of inspiration, delivered straight to your phone.
@@ -64,11 +64,11 @@ export default function Home(): JSX.Element {
 
       <Box sx={{ textAlign: "center", mb: 4 }}>
         <Typography variant="h4" gutterBottom>
-          Opt-In for Daily Motivation SMS
+          Opt-In for Daily Hater SMS
         </Typography>
         <Typography variant="body1" gutterBottom>
-          Enter your details below to receive daily motivational messages
-          directly to your phone.
+          Enter your details below to receive daily messages directly to your
+          phone.
         </Typography>
 
         <Box p={4} component="form">
@@ -110,70 +110,6 @@ export default function Home(): JSX.Element {
             Submit
           </Button>
         </Box>
-      </Box>
-
-      <Divider />
-
-      <Box sx={{ textAlign: "center", mb: 4 }}>
-        <Typography variant="h4" gutterBottom>
-          Why Choose Daily Motivation?
-        </Typography>
-        <Grid container spacing={4} justifyContent="center">
-          <Grid item xs={12} sm={6} md={4}>
-            <Box
-              sx={{
-                backgroundColor: "#fff",
-                p: 2,
-                borderRadius: 2,
-                boxShadow: 2,
-              }}
-            >
-              <Typography variant="h5" gutterBottom>
-                Daily Inspiration
-              </Typography>
-              <Typography variant="body1">
-                Receive motivational quotes and messages every day to keep you
-                inspired and motivated.
-              </Typography>
-            </Box>
-          </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <Box
-              sx={{
-                backgroundColor: "#fff",
-                p: 2,
-                borderRadius: 2,
-                boxShadow: 2,
-              }}
-            >
-              <Typography variant="h5" gutterBottom>
-                Personalized Messages
-              </Typography>
-              <Typography variant="body1">
-                Messages tailored to your preferences to ensure you get the most
-                out of each day.
-              </Typography>
-            </Box>
-          </Grid>
-          <Grid item xs={12} sm={6} md={4}>
-            <Box
-              sx={{
-                backgroundColor: "#fff",
-                p: 2,
-                borderRadius: 2,
-                boxShadow: 2,
-              }}
-            >
-              <Typography variant="h5" gutterBottom>
-                Easy Opt-In
-              </Typography>
-              <Typography variant="body1">
-                Simple and quick sign-up process to start receiving messages
-                right away.
-              </Typography>
-            </Box>
-          </Grid>
-        </Grid>
       </Box>
 
       <>
