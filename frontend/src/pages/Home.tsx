@@ -18,6 +18,8 @@ export default function Home(): JSX.Element {
   const [unsuccessfulSubscribe, setUnsuccessfulSubscribe] = useState(false);
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [phoneNumberError, setPhoneNumberError] = useState(false);
+  const [phoneNumberHelperText, setPhoneNumberHelperText] = useState("");
   const [loading, setLoading] = useState(false);
   const createProfile = useMutation("CreateProfile");
 
@@ -91,7 +93,23 @@ export default function Home(): JSX.Element {
             placeholder="Phone number"
             type="tel"
             name="phoneNumber"
-            onChange={(e) => setPhoneNumber(e.target.value)}
+            onChange={(e) => {
+              let inputPhoneNumber = e.target.value;
+              inputPhoneNumber = inputPhoneNumber.replace(/\D/g, "");
+              if (inputPhoneNumber.length == 10) {
+                inputPhoneNumber = "1" + inputPhoneNumber;
+              }
+
+              if (inputPhoneNumber.length != 11) {
+                setPhoneNumberError(true);
+                setPhoneNumberHelperText("Please enter a valid phone number.");
+                return;
+              }
+
+              setPhoneNumber(inputPhoneNumber);
+            }}
+            helperText={phoneNumberHelperText}
+            error={phoneNumberError}
             margin="normal"
             variant="outlined"
             fullWidth
