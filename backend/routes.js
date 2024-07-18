@@ -13,6 +13,9 @@ router.route("/api/users/profile/:userId").get((req, res) => {
 router.route("/api/users").post((req, res) => {
   user.create_profile(req, res);
 });
+router.route("/api/users/optout").post((req, res) => {
+  user.optout_profile(req, res);
+});
 // #endregion
 
 module.exports = router;

@@ -4,7 +4,7 @@ import { Toolbar } from "@mui/material";
 import { NavBar } from "./components/Navbar";
 import { Footer } from "./components/Footer";
 import { Route, Routes } from "react-router-dom";
-import { About, Home, Terms } from "./pages/index";
+import { About, Home, OptOut, Terms } from "./pages/index";
 
 function App() {
   return (
@@ -21,6 +21,10 @@ function App() {
           <Route
             path="/terms"
             element={<React.Suspense children={<Terms />} />}
+          />
+          <Route
+            path="/optout"
+            element={<React.Suspense children={<OptOut />} />}
           />
         </Routes>
       </div>

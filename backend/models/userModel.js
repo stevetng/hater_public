@@ -6,7 +6,7 @@ var UserSchema = new Schema({
   name: String,
   email: String,
   phone: String,
-  status: String,
+  active: Boolean,
   sends: Number,
   createdAt: { type: Date, default: Date.now },
 });

@@ -32,7 +32,7 @@ export default function Home(): JSX.Element {
         name: name,
         email: "",
         phone: phoneNumber,
-        status: "",
+        active: true,
         sends: 0,
         createdAt: Date.now(),
       } as ProfileProps;

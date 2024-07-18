@@ -27,3 +27,20 @@ exports.create_profile = async function (req, res) {
     }
   });
 };
+
+exports.optout_profile = async function (req, res) {
+  try {
+    User.findOneAndUpdate(
+      { phone: req.body.phone },
+      { active: false },
+      function (err, resp) {
+        if (err) {
+          res.send(err);
+        }
+        res.json("Successfully unsubscribed");
+      }
+    );
+  } catch (err) {
+    res.send(err);
+  }
+};

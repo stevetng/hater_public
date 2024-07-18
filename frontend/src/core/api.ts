@@ -4,7 +4,7 @@ import axios, { AxiosProgressEvent, AxiosHeaders, AxiosResponse } from "axios";
 
 // #region TypeScript Definitions
 
-type Type = "CreateProfile";
+type Type = "CreateProfile" | "OptOut";
 
 type State<T extends Type> = {
   loading: boolean;
@@ -13,7 +13,11 @@ type State<T extends Type> = {
   };
 };
 
-type Input<T extends Type> = T extends "CreateProfile" ? ProfileProps : null;
+type Input<T extends Type> = T extends "CreateProfile"
+  ? ProfileProps
+  : T extends "OptOut"
+  ? { phoneNumber: string }
+  : null;
 
 type FunctionResponseTypes<T extends Type> = any;
 
@@ -51,6 +55,14 @@ export function useMutation<T extends Type>(type: T): Mutation<T> {
         switch (type) {
           case "CreateProfile": {
             res = await fetch(`${apiBaseUrl}/api/users`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ ...input }),
+            });
+            break;
+          }
+          case "OptOut": {
+            res = await fetch(`${apiBaseUrl}/api/users/optout`, {
               method: "POST",
               headers,
               body: JSON.stringify({ ...input }),
