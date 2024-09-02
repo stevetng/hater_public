@@ -8,6 +8,10 @@ import {
   Snackbar,
   TextField,
   Typography,
+  MenuItem,
+  Select,
+  InputLabel,
+  FormControl,
 } from "@mui/material";
 import React, { useState } from "react";
 import { useMutation } from "../core/api";
@@ -21,7 +25,15 @@ export default function Home(): JSX.Element {
   const [phoneNumberError, setPhoneNumberError] = useState(false);
   const [phoneNumberHelperText, setPhoneNumberHelperText] = useState("");
   const [loading, setLoading] = useState(false);
+  const [topics, setTopics] = useState<string[]>([]);
   const createProfile = useMutation("CreateProfile");
+
+  const handleTopicsChange = (event: any) => {
+    const {
+      target: { value },
+    } = event;
+    setTopics(typeof value === "string" ? value.split(",") : value);
+  };
 
   const attemptContinue = async (e: any) => {
     e.preventDefault();
@@ -34,6 +46,7 @@ export default function Home(): JSX.Element {
         phone: phoneNumber,
         active: true,
         sends: 0,
+        topics: topics,
         createdAt: Date.now(),
       } as ProfileProps;
 
@@ -120,6 +133,23 @@ export default function Home(): JSX.Element {
             required
             sx={{ mb: 2 }}
           />
+          <FormControl fullWidth sx={{ mb: 2 }}>
+            <InputLabel id="topics-label">Topics</InputLabel>
+            <Select
+              labelId="topics-label"
+              id="topics"
+              multiple
+              value={topics}
+              onChange={handleTopicsChange}
+              renderValue={(selected) => selected.join(", ")}
+              label="Topics"
+            >
+              <MenuItem value="Career">Career</MenuItem>
+              <MenuItem value="Love">Love</MenuItem>
+              <MenuItem value="Fitness">Fitness</MenuItem>
+              <MenuItem value="Creativity">Creativity</MenuItem>
+            </Select>
+          </FormControl>
           <Button
             variant="contained"
             color="primary"

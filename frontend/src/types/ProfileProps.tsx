@@ -4,5 +4,6 @@ export type ProfileProps = {
   phone: string;
   active: boolean;
   sends: number;
+  topics: [string];
   createdAt: number;
 };
