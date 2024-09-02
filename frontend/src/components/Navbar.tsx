@@ -1,15 +1,50 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link as NavLink, useNavigate } from "react-router-dom";
-import { AppBar, AppBarProps, Box, Link, Toolbar } from "@mui/material";
+import {
+  AppBar,
+  AppBarProps,
+  Box,
+  Link,
+  Toolbar,
+  useTheme,
+} from "@mui/material";
+
 export function NavBar(props: AppBarProps): JSX.Element {
   const { sx, ...other } = props;
+  const [show, setShow] = useState(true);
+  let lastScrollY = window.scrollY;
+  const theme = useTheme();
+
+  const controlNavbar = () => {
+    if (window.scrollY > lastScrollY) {
+      setShow(false);
+    } else {
+      setShow(true);
+    }
+    lastScrollY = window.scrollY;
+  };
+
+  useEffect(() => {
+    window.addEventListener("scroll", controlNavbar);
+    return () => {
+      window.removeEventListener("scroll", controlNavbar);
+    };
+  }, []);
 
   return (
     <>
       <AppBar
-        sx={{ zIndex: (theme) => theme.zIndex.drawer + 1, ...sx }}
-        color="default"
-        variant="outlined"
+        sx={{
+          zIndex: (theme) => theme.zIndex.drawer + 1,
+          backgroundColor: "rgba(0, 0, 0, 0.5)",
+          backdropFilter: "blur(5px)",
+          color: "white",
+          transition: "top 0.3s",
+          top: show ? "0" : "-64px",
+          boxShadow: "none",
+          ...sx,
+        }}
+        position="fixed"
         {...other}
       >
         <Toolbar>
@@ -17,11 +52,20 @@ export function NavBar(props: AppBarProps): JSX.Element {
             <Link
               color="inherit"
               underline="none"
-              to="/home"
+              to="/"
               component={NavLink}
               sx={{ pl: 2, pr: 2 }}
             >
               Home
+            </Link>
+            <Link
+              color="inherit"
+              underline="none"
+              to="/optout"
+              component={NavLink}
+              sx={{ pl: 2, pr: 2 }}
+            >
+              Opt Out
             </Link>
           </Box>
         </Toolbar>

@@ -1,5 +1,5 @@
 import { Box, Button, Container, TextField, Typography } from "@mui/material";
-import React, { useState } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { useMutation } from "../core/api";
 
 /**
@@ -14,56 +14,73 @@ export default function OptOut(): JSX.Element {
   const [loading, setLoading] = useState(false);
   const optOut = useMutation("OptOut");
 
-  const attemptContinue = async (e: any) => {
-    e.preventDefault();
-
-    try {
-      setLoading(true);
-      const unsubscribeBody = {
-        phoneNumber: phoneNumber,
-      };
-
-      const createProfileResponse = await optOut.commit(unsubscribeBody);
-      setLoading(false);
-      setSuccessfulSubscribe(true);
-      setTimeout(() => setSuccessfulSubscribe(false), 3000); // Hide the pop-up after 3 seconds
-    } catch (err) {
-      setLoading(false);
-      setUnsuccessfulSubscribe(true);
-      setTimeout(() => setUnsuccessfulSubscribe(false), 3000); // Hide the pop-up after 3 seconds
+  const validatePhoneNumber = (input: string) => {
+    let formattedNumber = input.replace(/\D/g, "");
+    if (formattedNumber.length === 10) {
+      formattedNumber = "1" + formattedNumber;
     }
+    if (formattedNumber.length !== 11) {
+      setPhoneNumberError(true);
+      setPhoneNumberHelperText("Please enter a valid phone number.");
+      return;
+    }
+    setPhoneNumberError(false);
+    setPhoneNumberHelperText("");
+    setPhoneNumber(formattedNumber);
   };
+
+  const attemptContinue = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      setLoading(true);
+      try {
+        const unsubscribeBody = { phoneNumber };
+        await optOut.commit(unsubscribeBody);
+        setSuccessfulSubscribe(true);
+      } catch (err) {
+        setUnsuccessfulSubscribe(true);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [phoneNumber, optOut]
+  );
+
+  useEffect(() => {
+    if (successfulSubscribe || unsuccessfulSubscribe) {
+      const timer = setTimeout(() => {
+        setSuccessfulSubscribe(false);
+        setUnsuccessfulSubscribe(false);
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [successfulSubscribe, unsuccessfulSubscribe]);
 
   return (
     <Container
       maxWidth="sm"
-      sx={{ marginTop: (x) => x.spacing(3), marginBottom: (x) => x.spacing(3) }}
+      sx={{
+        marginTop: (x) => x.spacing(3),
+        marginBottom: (x) => x.spacing(3),
+        backgroundColor: "#f0f4f8",
+        padding: (x) => x.spacing(4),
+        borderRadius: 2,
+        boxShadow: 3,
+      }}
     >
-      <Typography variant="h1" gutterBottom>
+      <Typography variant="h4" gutterBottom sx={{ color: "#1976d2" }}>
         Opt Out
       </Typography>
-      <Typography>Had enough? That's ok, us too. Opt out here</Typography>
-      <Box p={4} component="form">
+      <Typography variant="body1" sx={{ marginBottom: 2 }}>
+        Had enough? That's ok, us too. Opt out here.
+      </Typography>
+      <Box p={4} component="form" onSubmit={attemptContinue}>
         <TextField
           id="phoneNumber"
           placeholder="Phone number"
           type="tel"
           name="phoneNumber"
-          onChange={(e) => {
-            let inputPhoneNumber = e.target.value;
-            inputPhoneNumber = inputPhoneNumber.replace(/\D/g, "");
-            if (inputPhoneNumber.length == 10) {
-              inputPhoneNumber = "1" + inputPhoneNumber;
-            }
-
-            if (inputPhoneNumber.length != 11) {
-              setPhoneNumberError(true);
-              setPhoneNumberHelperText("Please enter a valid phone number.");
-              return;
-            }
-
-            setPhoneNumber(inputPhoneNumber);
-          }}
+          onChange={(e) => validatePhoneNumber(e.target.value)}
           helperText={phoneNumberHelperText}
           error={phoneNumberError}
           margin="normal"
@@ -76,10 +93,12 @@ export default function OptOut(): JSX.Element {
           variant="contained"
           color="primary"
           fullWidth
-          onClick={async (e) => {
-            await attemptContinue(e);
-          }}
+          type="submit"
           disabled={loading}
+          sx={{
+            backgroundColor: "#1976d2",
+            "&:hover": { backgroundColor: "#115293" },
+          }}
         >
           Submit
         </Button>

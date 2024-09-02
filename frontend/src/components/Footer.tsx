@@ -5,7 +5,6 @@ export function Footer(): JSX.Element {
   return (
     <footer>
       <Box
-        mt={4}
         bgcolor="fill.lighter"
         py={4}
         sx={{

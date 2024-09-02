@@ -50,10 +50,14 @@ export default function Home(): JSX.Element {
 
   return (
     <Container
-      sx={{ p: 0, mr: 0, ml: 0 }}
-      disableGutters
-      maxWidth={false}
-      id="home container"
+      sx={{
+        marginTop: (x) => x.spacing(3),
+        marginBottom: (x) => x.spacing(3),
+        backgroundColor: "#f0f4f8",
+        padding: (x) => x.spacing(4),
+        borderRadius: 2,
+        boxShadow: 3,
+      }}
     >
       <Box sx={{ textAlign: "center", mb: 4 }}>
         <Typography variant="h2" gutterBottom>
