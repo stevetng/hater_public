@@ -2,13 +2,74 @@
 
 var mongoose = require("mongoose");
 const User = require("../models/userModel");
+const Message = require("../models/messageModel");
 const twilio = require("twilio");
+const Anthropic = require("@anthropic-ai/sdk");
+
 require("dotenv").config();
 
 const twilioClient = twilio(
   process.env.TWILIO_ACCOUNT_SID,
   process.env.TWILIO_AUTH_TOKEN
 );
+
+const anthropic = new Anthropic({
+  apiKey: process.env.CLAUDE_API_KEY,
+});
+
+const phrasesToGenerateAtOnce = 35;
+
+function getClaudeFormattedInsultsFromList(aShortListOfInsults) {
+  let myBaseString = "";
+  for (let i = 0; i < aShortListOfInsults.length; i++) {
+    myBaseString += `<${i}> ${aShortListOfInsults[i]} </${i}>\n`;
+  }
+  myBaseString += `<${aShortListOfInsults.length}>`;
+  return myBaseString;
+}
+
+async function retryQuery(aInitialConversation) {
+  const msg = await anthropic.messages.create({
+    model: "claude-3-5-sonnet-20240620",
+    max_tokens: 8192,
+    messages: aInitialConversation,
+  });
+
+  console.log("response from claude: ");
+  console.log(msg);
+  const myResponse = `${aInitialConversation[1].content
+    .split("\n")
+    .pop()}`.concat(msg.content[0].text);
+
+  return myResponse;
+}
+
+function parseResponse(aResponse) {
+  const myBracketRegex = /<(\d+)>(.*?)<\/\1>/g;
+  if (typeof aResponse !== "string") {
+    console.error("aResponse is not a string:", aResponse);
+    return [];
+  }
+  const myMatches = aResponse.matchAll(myBracketRegex);
+  const myFinalResponses = Array.from(myMatches, (match) => match[2].trim());
+  return myFinalResponses;
+}
+
+function uploadPhrases(aUser, aListOfAdvice) {
+  // Set initial delivery date to tomorrow
+  let myDeliveryDate = new Date();
+
+  for (let pieceOfAdvice of aListOfAdvice) {
+    myDeliveryDate.setDate(myDeliveryDate.getDate() + 1);
+    var myMessage = new Message({
+      username: aUser.name,
+      phone: aUser.phone,
+      content: pieceOfAdvice,
+      deliveryDate: myDeliveryDate.toISOString().slice(0, 10),
+    });
+    myMessage.save();
+  }
+}
 
 // retrieve single user's profile with matching id
 exports.get_profile = async function (req, res) {
@@ -25,6 +86,19 @@ exports.create_profile = async function (req, res) {
   delete req.body._id;
   var new_user = new User(req.body);
 
+  try {
+    const existingUser = await User.findOne({ phone: new_user.phone });
+    if (existingUser) {
+      console.log("This profile already exists");
+      res.json("This user already exists");
+      return;
+    } else {
+      console.log("new user");
+    }
+  } catch (err) {
+    console.log(err);
+  }
+
   new_user.save(async function (err, user) {
     if (err) {
       console.log(err);
@@ -38,6 +112,47 @@ exports.create_profile = async function (req, res) {
       res.json("Successfully subscribed");
     }
   });
+
+  const myUserGoals = req.body.goals;
+  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinct phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
+
+  let myStarterInsults = [
+    "Sweat more, complain less, you lazy fuck",
+    "Your job isn't finished until it's done perfectly, so stop half-assing it, you lazy fuck",
+    "Your work ethic should speak louder than your words, so let your actions do the talking",
+    "Stop waiting for opportunities. Create them, you passive piece of shit",
+    "Your paycheck reflects your effort. Increase both, or stay a broke loser",
+  ];
+
+  let myPiecesOfAdvice = [];
+  const myMaxRetries = 5;
+  let myRetries = 0;
+
+  while (
+    myPiecesOfAdvice.length < phrasesToGenerateAtOnce &&
+    myRetries < myMaxRetries
+  ) {
+    console.log("performing get. current length is " + myPiecesOfAdvice.length);
+
+    const claudePromptPrefilledResponse =
+      `Assistant: sure!\n` +
+      getClaudeFormattedInsultsFromList(myStarterInsults);
+    let myMessages = [
+      { role: "user", content: promptWithGoals },
+      { role: "assistant", content: claudePromptPrefilledResponse },
+    ];
+
+    const mySecondaryResponse = await retryQuery(myMessages);
+    const mySecondaryPiecesOfAdvice = parseResponse(mySecondaryResponse);
+    myPiecesOfAdvice.push(...mySecondaryPiecesOfAdvice);
+    myStarterInsults = mySecondaryPiecesOfAdvice;
+    myRetries += 1;
+  }
+  console.log("total pieces of advice: " + myPiecesOfAdvice);
+  console.log("num pieces of advice: " + myPiecesOfAdvice.length);
+
+  // upload these to mongodb w/ dates scheduled for sending
+  uploadPhrases(new_user, myPiecesOfAdvice);
 };
 
 exports.optout_profile = async function (req, res) {
