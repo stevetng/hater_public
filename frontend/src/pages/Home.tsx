@@ -8,16 +8,22 @@ import {
   Snackbar,
   TextField,
   Typography,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
 } from "@mui/material";
 import React, { useState } from "react";
 import { useMutation } from "../core/api";
 import { ProfileProps } from "../types/ProfileProps";
+import { countryCodes } from "../util/CountryCodes";
 
 export default function Home(): JSX.Element {
   const [successfulSubscribe, setSuccessfulSubscribe] = useState(false);
   const [unsuccessfulSubscribe, setUnsuccessfulSubscribe] = useState(false);
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [countryCode, setCountryCode] = useState("+1");
   const [phoneNumberError, setPhoneNumberError] = useState(false);
   const [phoneNumberHelperText, setPhoneNumberHelperText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -32,7 +38,7 @@ export default function Home(): JSX.Element {
       const profileInfo = {
         name: name,
         email: "",
-        phone: phoneNumber,
+        phone: countryCode + phoneNumber,
         active: true,
         sends: 0,
         goals: goals,
@@ -94,34 +100,58 @@ export default function Home(): JSX.Element {
             required
             sx={{ mb: 2 }}
           />
-          <TextField
-            id="phoneNumber"
-            placeholder="Phone number"
-            type="tel"
-            name="phoneNumber"
-            onChange={(e) => {
-              let inputPhoneNumber = e.target.value;
-              inputPhoneNumber = inputPhoneNumber.replace(/\D/g, "");
-              if (inputPhoneNumber.length == 10) {
-                inputPhoneNumber = "1" + inputPhoneNumber;
-              }
+          <Box sx={{ flexGrow: 1 }}>
+            <Grid container spacing={2} alignItems="center">
+              <Grid item xs={4}>
+                <FormControl fullWidth>
+                  <InputLabel id="country-code-label">Country Code</InputLabel>
+                  <Select
+                    labelId="country-code-label"
+                    id="country-code"
+                    value={countryCode}
+                    label="Country Code"
+                    onChange={(e) => setCountryCode(e.target.value)}
+                  >
+                    {countryCodes.map((country) => (
+                      <MenuItem key={country.code} value={country.code}>
+                        {country.code} ({country.country})
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </Grid>
+              <Grid item xs={8}>
+                <TextField
+                  id="phoneNumber"
+                  placeholder="Phone number"
+                  type="tel"
+                  name="phoneNumber"
+                  onChange={(e) => {
+                    let inputPhoneNumber = e.target.value;
+                    inputPhoneNumber = inputPhoneNumber.replace(/\D/g, "");
 
-              if (inputPhoneNumber.length != 11) {
-                setPhoneNumberError(true);
-                setPhoneNumberHelperText("Please enter a valid phone number.");
-                return;
-              }
+                    if (inputPhoneNumber.length < 10) {
+                      setPhoneNumberError(true);
+                      setPhoneNumberHelperText(
+                        "Please enter a valid phone number."
+                      );
+                      return;
+                    }
 
-              setPhoneNumber(inputPhoneNumber);
-            }}
-            helperText={phoneNumberHelperText}
-            error={phoneNumberError}
-            margin="normal"
-            variant="outlined"
-            fullWidth
-            required
-            sx={{ mb: 2 }}
-          />
+                    setPhoneNumber(inputPhoneNumber);
+                    setPhoneNumberError(false);
+                    setPhoneNumberHelperText("");
+                  }}
+                  helperText={phoneNumberHelperText}
+                  error={phoneNumberError}
+                  variant="outlined"
+                  fullWidth
+                  required
+                  InputProps={{ sx: { height: "56px" } }}
+                />
+              </Grid>
+            </Grid>
+          </Box>
           <TextField
             id="goals"
             placeholder="Your goals"
