@@ -6,4 +6,5 @@ export type ProfileProps = {
   sends: number;
   goals: string;
   createdAt: number;
+  activePeriods: { start: number; end: number }[];
 };

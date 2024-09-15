@@ -157,17 +157,42 @@ exports.create_profile = async function (req, res) {
 
 exports.optout_profile = async function (req, res) {
   try {
-    User.findOneAndUpdate(
-      { phone: req.body.phone },
-      { active: false },
-      function (err, resp) {
-        if (err) {
-          res.send(err);
-        }
-        res.json("Successfully unsubscribed");
-      }
-    );
+    const user = await User.findOne({ phone: req.body.phone });
+    if (!user) {
+      return res.status(404).json("User not found");
+    }
+
+    if (user.activePeriods && user.activePeriods.length > 0) {
+      const lastActivePeriod =
+        user.activePeriods[user.activePeriods.length - 1];
+      lastActivePeriod.end = new Date();
+    }
+
+    user.active = false;
+    await user.save();
+
+    res.json("Successfully unsubscribed");
   } catch (err) {
-    res.send(err);
+    res.status(500).send(err.message);
+  }
+};
+
+exports.optin_profile = async function (req, res) {
+  try {
+    const user = await User.findOne({ phone: req.body.phone });
+    if (!user) {
+      return res.status(404).json("User not found");
+    }
+
+    if (user.activePeriods) {
+      user.activePeriods.push({ start: Date.now(), end: Date.now() });
+    }
+
+    user.active = true;
+    await user.save();
+
+    res.json("Successfully unsubscribed");
+  } catch (err) {
+    res.status(500).send(err.message);
   }
 };

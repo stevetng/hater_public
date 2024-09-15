@@ -43,6 +43,7 @@ export default function Home(): JSX.Element {
         sends: 0,
         goals: goals,
         createdAt: Date.now(),
+        activePeriods: [{ start: Date.now(), end: Date.now() }],
       } as ProfileProps;
 
       const createProfileResponse = await createProfile.commit(profileInfo);

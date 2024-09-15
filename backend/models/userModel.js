@@ -10,6 +10,7 @@ var UserSchema = new Schema({
   sends: Number,
   topics: [String],
   createdAt: { type: Date, default: Date.now },
+  activePeriods: [{ start: Date, end: Date }],
 });
 
 module.exports = mongoose.model("User", UserSchema);
