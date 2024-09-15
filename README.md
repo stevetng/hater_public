@@ -80,3 +80,26 @@ The backend API server is hosted in GCP. It is built using Docker. The following
 ## Deploying the Frontend
 
 Vercel is used to serve the frontend. Vercel is mostly a frontend-oriented hosting service. It is automatically updated when the master branch is pushed-to. This connection was established from the Vercel dashboard.
+
+## Deploying the twilio script
+
+The script `dailySending/main.py` and any other future cron script can be deployed by deploying a cloud function & setting up an appropriate scheduler for it. Include all non-standard packages in a `requirements.txt` file
+
+1. cloud function deployment for a function named "send_insult" (the name as it is in the main.py file as well as what the eventual gcp cloud function will be named):
+
+```
+gcloud functions deploy send_insult \
+--runtime python39 \
+--trigger-http \
+--allow-unauthenticated
+```
+
+2. scheduler configuration for the gcp cloud function named "send_insult":
+
+```
+gcloud scheduler jobs create http send_insult \
+--schedule="0 9 * * *" \
+--uri=https://us-central1-hater-428302.cloudfunctions.net/send_insult \
+--http-method=GET \
+--location=us-west4
+```
