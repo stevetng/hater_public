@@ -28,6 +28,7 @@ export default function Home(): JSX.Element {
   const [phoneNumberHelperText, setPhoneNumberHelperText] = useState("");
   const [loading, setLoading] = useState(false);
   const [goals, setGoals] = useState<string>("");
+  const [frequency, setFrequency] = useState<string>("daily");
   const createProfile = useMutation("CreateProfile");
 
   const attemptContinue = async (e: any) => {
@@ -42,6 +43,7 @@ export default function Home(): JSX.Element {
         active: true,
         sends: 0,
         goals: goals,
+        messagingFrequency: frequency,
         createdAt: Date.now(),
         activePeriods: [{ start: Date.now(), end: Date.now() }],
       } as ProfileProps;
@@ -168,17 +170,40 @@ export default function Home(): JSX.Element {
             required
             sx={{ mb: 2 }}
           />
-          <Button
-            variant="contained"
-            color="primary"
-            fullWidth
-            onClick={async (e) => {
-              await attemptContinue(e);
-            }}
-            disabled={loading}
-          >
-            Submit
-          </Button>
+          <Box>
+            <FormControl fullWidth>
+              <InputLabel id="frequency-label">Frequency</InputLabel>
+              <Select
+                labelId="frequency-label"
+                id="frequency-code"
+                value={frequency}
+                label="Frequency"
+                onChange={(e) => setFrequency(e.target.value)}
+              >
+                <MenuItem key={"daily"} value={"daily"}>
+                  Daily
+                </MenuItem>
+                <MenuItem key={"weekly"} value={"weekly"}>
+                  Weekly
+                </MenuItem>
+
+                <MenuItem key={"monthly"} value={"monthly"}>
+                  Monthly
+                </MenuItem>
+              </Select>
+            </FormControl>
+            <Button
+              variant="contained"
+              color="primary"
+              fullWidth
+              onClick={async (e) => {
+                await attemptContinue(e);
+              }}
+              disabled={loading}
+            >
+              Submit
+            </Button>
+          </Box>
         </Box>
       </Box>
 

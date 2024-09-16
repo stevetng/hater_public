@@ -8,7 +8,8 @@ var UserSchema = new Schema({
   phone: String,
   active: Boolean,
   sends: Number,
-  topics: [String],
+  goals: String,
+  messagingFrequency: String,
   createdAt: { type: Date, default: Date.now },
   activePeriods: [{ start: Date, end: Date }],
 });

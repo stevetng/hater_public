@@ -51,7 +51,7 @@ def send_insult():
 
             myInsult = get_insult(myUser['phone'])
             if not myInsult:
-                print("Out of insults")
+                print("Out of insults") # or an off day (if user selected weekly/monthly messaging frequency)
                 continue
 
             myUserPhone = myUser['phone']

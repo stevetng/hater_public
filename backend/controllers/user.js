@@ -60,7 +60,14 @@ function uploadPhrases(aUser, aListOfAdvice) {
   let myDeliveryDate = new Date();
 
   for (let pieceOfAdvice of aListOfAdvice) {
-    myDeliveryDate.setDate(myDeliveryDate.getDate() + 1);
+    if (aUser.messagingFrequency == "daily") {
+      myDeliveryDate.setDate(myDeliveryDate.getDate() + 1);
+    } else if (aUser.messagingFrequency == "weekly") {
+      myDeliveryDate.setDate(myDeliveryDate.getDate() + 7);
+    } else if (aUser.messagingFrequency == "monthly") {
+      myDeliveryDate.setDate(myDeliveryDate.getDate() + 30);
+    }
+
     var myMessage = new Message({
       username: aUser.name,
       phone: aUser.phone,
@@ -171,12 +178,16 @@ exports.optout_profile = async function (req, res) {
     user.active = false;
     await user.save();
 
+    // NOTE: should send a message back saying they've successfully opted out & can re-opt in at any time by saying "opt back in"
+
     res.json("Successfully unsubscribed");
   } catch (err) {
     res.status(500).send(err.message);
   }
 };
 
+// NOTE: there is no opt-in workflow/hook in twilio yet
+// also seems like the opt-out via sms one has been deleted? or can't be found?
 exports.optin_profile = async function (req, res) {
   try {
     const user = await User.findOne({ phone: req.body.phone });
