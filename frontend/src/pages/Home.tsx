@@ -170,8 +170,8 @@ export default function Home(): JSX.Element {
             required
             sx={{ mb: 2 }}
           />
-          <Box>
-            <FormControl fullWidth>
+          <Box sx={{ display: "flex", gap: 2 }}>
+            <FormControl sx={{ flex: 1 }}>
               <InputLabel id="frequency-label">Frequency</InputLabel>
               <Select
                 labelId="frequency-label"
@@ -186,7 +186,6 @@ export default function Home(): JSX.Element {
                 <MenuItem key={"weekly"} value={"weekly"}>
                   Weekly
                 </MenuItem>
-
                 <MenuItem key={"monthly"} value={"monthly"}>
                   Monthly
                 </MenuItem>
@@ -195,7 +194,7 @@ export default function Home(): JSX.Element {
             <Button
               variant="contained"
               color="primary"
-              fullWidth
+              sx={{ flex: 1 }}
               onClick={async (e) => {
                 await attemptContinue(e);
               }}
