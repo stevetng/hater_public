@@ -42,7 +42,8 @@ def get_insult(aPhoneNumber):
 
     return myPhrase
 
-def send_insult():
+# google cloud functions pass in a request to the function
+def send_insult(_):
     client = Client(theAccountSid, theAuthToken)
     myUsers = get_numbers()
 
@@ -60,8 +61,9 @@ def send_insult():
             message = client.messages.create(
                 to=myUserPhone,
                 from_=theTwilioNumber,
-                body=myInsult['phrase']
+                body=myInsult['content']
             )
+    return "Done with sending messages"
     
-if __name__ == "__main__":
-    send_insult()
+# if __name__ == "__main__":
+#     send_insult()

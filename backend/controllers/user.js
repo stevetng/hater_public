@@ -17,8 +17,6 @@ const anthropic = new Anthropic({
   apiKey: process.env.CLAUDE_API_KEY,
 });
 
-const phrasesToGenerateAtOnce = 35;
-
 function getClaudeFormattedInsultsFromList(aShortListOfInsults) {
   let myBaseString = "";
   for (let i = 0; i < aShortListOfInsults.length; i++) {
@@ -121,8 +119,6 @@ exports.create_profile = async function (req, res) {
   });
 
   const myUserGoals = req.body.goals;
-  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinct phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
-
   let myStarterInsults = [
     "Sweat more, complain less, you lazy fuck",
     "Your job isn't finished until it's done perfectly, so stop half-assing it, you lazy fuck",
@@ -130,6 +126,13 @@ exports.create_profile = async function (req, res) {
     "Stop waiting for opportunities. Create them, you passive piece of shit",
     "Your paycheck reflects your effort. Increase both, or stay a broke loser",
   ];
+  const phrasesToGenerateAtOnce =
+    new_user.messagingFrequency == "daily"
+      ? 30 + myStarterInsults.length // 1 month before re-generating insults
+      : new_user.messagingFrequency == "weekly"
+      ? 16 + myStarterInsults.length // 4 months before re-generating insults
+      : 4 + myStarterInsults.length; // 4 months before re-generating insults
+  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinct phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
 
   let myPiecesOfAdvice = [];
   const myMaxRetries = 5;

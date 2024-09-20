@@ -91,7 +91,8 @@ The script `dailySending/main.py` and any other future cron script can be deploy
 gcloud functions deploy send_insult \
 --runtime python39 \
 --trigger-http \
---allow-unauthenticated
+--allow-unauthenticated \
+--env-vars-file=env.yaml
 ```
 
 2. scheduler configuration for the gcp cloud function named "send_insult":
