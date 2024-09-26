@@ -1,6 +1,10 @@
 "use strict";
 const router = require("express").Router();
+const express = require("express");
 const user = require("./controllers/user");
+const { MessagingResponse } = require("twilio").twiml;
+require("dotenv").config();
+
 // Health Test
 router.route("/").get((req, res) => {
   res.send("Success");
@@ -17,20 +21,30 @@ router.route("/api/users/optout").post((req, res) => {
   user.optout_profile(req, res);
 });
 
-router.route("/sms").post((req, res) => {
-  console.log(req.body.Body);
-  console.log(req.body);
-  const twilioMessageResponse = new twilio.twiml.MessagingResponse();
+const urlencodedParser = express.urlencoded({ extended: true });
+
+// https://www.twilio.com/docs/messaging/guides/webhook-request
+// https://www.twilio.com/docs/messaging/tutorials/how-to-receive-and-reply/node-js
+// Default Messaging Service for Conversations --> Integration --> Incoming Messages should be set to "Defer to sender's webhook"
+// Default Messaging Service for Conversations --> Sender Pool should include a phone number
+// the phone number (also found @ Phone Numbers/Manage/Active numbers/Configure) should have a webhook for Messaging Configuration
+// the webhook should point at the backend server @ /sms
+
+// each message can be found at Monitor --> Logs --> Messaging --> should show the results of the backend
+router.route("/sms").post(urlencodedParser, (req, res) => {
+  console.log("body: " + JSON.stringify(req.body.Body, null, 2));
+  console.log("full body" + JSON.stringify(req.body, null, 2));
+  const myTwilioMessagingResponse = new MessagingResponse();
   const receivedMessage = req.body.Body;
 
   if (receivedMessage.toLowerCase() == "stop") {
-    twilioMessageResponse.message("Ack, you've been unsubscribed");
+    myTwilioMessagingResponse.message("Ack, you've been unsubscribed");
+    // TODO: need to perform unsubscribe function here
   } else {
-    twilioMessageResponse.message("Sorry, didn't get that");
+    myTwilioMessagingResponse.message("Sorry, didn't get that");
   }
 
-  res.writeHead(200, { "Content-Type": "text/xml" });
-  res.end("<Response><Message>yo</Message></Response>");
+  res.type("text/xml").send(myTwilioMessagingResponse.toString());
 });
 // #endregion
 
