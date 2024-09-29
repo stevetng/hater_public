@@ -33,13 +33,17 @@ async function retryQuery(aInitialConversation) {
     messages: aInitialConversation,
   });
 
-  console.log("response from claude: ");
-  console.log(msg);
-  const myResponse = `${aInitialConversation[1].content
-    .split("\n")
-    .pop()}`.concat(msg.content[0].text);
+  if (msg.content && msg.content[0] && msg.content[0].length > 4) {
+    console.log("response from claude: " + msg.content);
+    const myResponse = `${aInitialConversation[1].content
+      .split("\n")
+      .pop()}`.concat(msg.content[0].text);
 
-  return myResponse;
+    return myResponse;
+  } else {
+    console.log("Claude failure: " + msg.content);
+    throw new Error("Failed to get message from Claude");
+  }
 }
 
 function parseResponse(aResponse) {
@@ -49,7 +53,9 @@ function parseResponse(aResponse) {
     return [];
   }
   const myMatches = aResponse.matchAll(myBracketRegex);
-  const myFinalResponses = Array.from(myMatches, (match) => match[2].trim());
+  const myFinalResponses = Array.from(myMatches, (match) =>
+    match[2].trim()
+  ).filter((response) => response != "");
   return myFinalResponses;
 }
 
@@ -98,7 +104,7 @@ exports.create_profile = async function (req, res) {
       res.json("This user already exists");
       return;
     } else {
-      console.log("new user");
+      console.log("new user " + req.body);
     }
   } catch (err) {
     console.log(err);
@@ -119,13 +125,14 @@ exports.create_profile = async function (req, res) {
   });
 
   const myUserGoals = req.body.goals;
-  let myStarterInsults = [
+  const myStarterInsults = [
     "Sweat more, complain less, you lazy fuck",
     "Your job isn't finished until it's done perfectly, so stop half-assing it, you lazy fuck",
     "Your work ethic should speak louder than your words, so let your actions do the talking",
     "Stop waiting for opportunities. Create them, you passive piece of shit",
     "Your paycheck reflects your effort. Increase both, or stay a broke loser",
   ];
+  let myIterationInsults = myStarterInsults;
   const phrasesToGenerateAtOnce =
     new_user.messagingFrequency == "daily"
       ? 30 + myStarterInsults.length // 1 month before re-generating insults
@@ -146,16 +153,30 @@ exports.create_profile = async function (req, res) {
 
     const claudePromptPrefilledResponse =
       `Assistant: sure!\n` +
-      getClaudeFormattedInsultsFromList(myStarterInsults);
+      getClaudeFormattedInsultsFromList(myIterationInsults);
     let myMessages = [
       { role: "user", content: promptWithGoals },
       { role: "assistant", content: claudePromptPrefilledResponse },
     ];
 
-    const mySecondaryResponse = await retryQuery(myMessages);
-    const mySecondaryPiecesOfAdvice = parseResponse(mySecondaryResponse);
-    myPiecesOfAdvice.push(...mySecondaryPiecesOfAdvice);
-    myStarterInsults = mySecondaryPiecesOfAdvice;
+    try {
+      const mySecondaryResponse = await retryQuery(myMessages);
+      const mySecondaryPiecesOfAdvice = parseResponse(mySecondaryResponse);
+      if (mySecondaryPiecesOfAdvice.length > 0) {
+        myPiecesOfAdvice.push(...mySecondaryPiecesOfAdvice);
+        myIterationInsults = mySecondaryPiecesOfAdvice;
+      } else {
+        throw new Error("Did not receive any responses from this iteration");
+      }
+    } catch (err) {
+      console.log(
+        "received error: " +
+          err.message +
+          "\n going to retry starting with original insults"
+      );
+      myIterationInsults = myStarterInsults;
+    }
+
     myRetries += 1;
   }
   console.log("total pieces of advice: " + myPiecesOfAdvice);
