@@ -32,14 +32,18 @@ const urlencodedParser = express.urlencoded({ extended: true });
 
 // each message can be found at Monitor --> Logs --> Messaging --> should show the results of the backend
 router.route("/sms").post(urlencodedParser, (req, res) => {
-  console.log("body: " + JSON.stringify(req.body.Body, null, 2));
-  console.log("full body" + JSON.stringify(req.body, null, 2));
   const myTwilioMessagingResponse = new MessagingResponse();
   const receivedMessage = req.body.Body;
 
   if (receivedMessage.toLowerCase() == "stop") {
-    myTwilioMessagingResponse.message("Ack, you've been unsubscribed");
-    // TODO: need to perform unsubscribe function here
+    try {
+      user.unsubscribe(req.body.Author);
+      myTwilioMessagingResponse.message("Ack, you've been unsubscribed");
+    } catch (err) {
+      myTwilioMessagingResponse.message(
+        "Sorry, we had an issue unsubscribing you. Please try our website instead"
+      );
+    }
   } else {
     myTwilioMessagingResponse.message("Sorry, didn't get that");
   }

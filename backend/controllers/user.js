@@ -165,11 +165,12 @@ exports.create_profile = async function (req, res) {
   uploadPhrases(new_user, myPiecesOfAdvice);
 };
 
-exports.optout_profile = async function (req, res) {
+exports.unsubscribe = async function (aPhoneNumber) {
   try {
-    const user = await User.findOne({ phone: req.body.phone });
+    const user = await User.findOne({ phone: aPhoneNumber });
     if (!user) {
-      return res.status(404).json("User not found");
+      console.log("Error unsubscribing user; not found " + aPhoneNumber);
+      throw new Error("User not found");
     }
 
     if (user.activePeriods && user.activePeriods.length > 0) {
@@ -183,6 +184,17 @@ exports.optout_profile = async function (req, res) {
 
     // NOTE: should send a message back saying they've successfully opted out & can re-opt in at any time by saying "opt back in"
 
+    return;
+  } catch (err) {
+    console.log("Error unsubscribing user " + aPhoneNumber);
+    console.log(err);
+    throw new Error(err.message);
+  }
+};
+
+exports.optout_profile = async function (req, res) {
+  try {
+    unsubscribe(req.body.phone);
     res.json("Successfully unsubscribed");
   } catch (err) {
     res.status(500).send(err.message);
