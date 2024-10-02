@@ -17,6 +17,8 @@ import React, { useState } from "react";
 import { useMutation } from "../core/api";
 import { ProfileProps } from "../types/ProfileProps";
 import { countryCodes } from "../util/CountryCodes";
+import { RotatingMessageBlock } from "../components/MessageBubble";
+import "../styles/LandingPage.css";
 
 export default function Home(): JSX.Element {
   const [successfulSubscribe, setSuccessfulSubscribe] = useState(false);
@@ -79,132 +81,137 @@ export default function Home(): JSX.Element {
         </Typography>
       </Box>
 
-      <Box sx={{ textAlign: "center", mb: 4 }}>
-        <Typography variant="h4" gutterBottom>
-          Opt-In for Daily Hater SMS
-        </Typography>
-        <Typography variant="body1" gutterBottom>
-          Enter your details below to receive daily messages directly to your
-          phone.
-        </Typography>
+      <Container className="signup-container">
+        <Box className="signup-form" sx={{ textAlign: "center", mb: 4 }}>
+          <Typography variant="h4" gutterBottom>
+            Opt-In for Daily Hater SMS
+          </Typography>
+          <Typography variant="body1" gutterBottom>
+            Enter your details below to receive daily messages directly to your
+            phone.
+          </Typography>
 
-        <Box p={4} component="form">
-          <TextField
-            id="name"
-            placeholder="Name"
-            name="name"
-            onChange={(e) => {
-              setName(e.target.value);
-            }}
-            autoComplete="name"
-            margin="normal"
-            variant="outlined"
-            fullWidth
-            required
-            sx={{ mb: 2 }}
-          />
-          <Box sx={{ flexGrow: 1 }}>
-            <Grid container spacing={2} alignItems="center">
-              <Grid item xs={4}>
-                <FormControl fullWidth>
-                  <InputLabel id="country-code-label">Country Code</InputLabel>
-                  <Select
-                    labelId="country-code-label"
-                    id="country-code"
-                    value={countryCode}
-                    label="Country Code"
-                    onChange={(e) => setCountryCode(e.target.value)}
-                  >
-                    {countryCodes.map((country) => (
-                      <MenuItem key={country.code} value={country.code}>
-                        {country.code} ({country.country})
-                      </MenuItem>
-                    ))}
-                  </Select>
-                </FormControl>
-              </Grid>
-              <Grid item xs={8}>
-                <TextField
-                  id="phoneNumber"
-                  placeholder="Phone number"
-                  type="tel"
-                  name="phoneNumber"
-                  onChange={(e) => {
-                    let inputPhoneNumber = e.target.value;
-                    inputPhoneNumber = inputPhoneNumber.replace(/\D/g, "");
-
-                    if (inputPhoneNumber.length < 10) {
-                      setPhoneNumberError(true);
-                      setPhoneNumberHelperText(
-                        "Please enter a valid phone number."
-                      );
-                      return;
-                    }
-
-                    setPhoneNumber(inputPhoneNumber);
-                    setPhoneNumberError(false);
-                    setPhoneNumberHelperText("");
-                  }}
-                  helperText={phoneNumberHelperText}
-                  error={phoneNumberError}
-                  variant="outlined"
-                  fullWidth
-                  required
-                  InputProps={{ sx: { height: "56px" } }}
-                />
-              </Grid>
-            </Grid>
-          </Box>
-          <TextField
-            id="goals"
-            placeholder="Your goals"
-            name="goals"
-            onChange={(e) => {
-              setGoals(e.target.value);
-            }}
-            multiline
-            rows={4}
-            margin="normal"
-            variant="outlined"
-            fullWidth
-            required
-            sx={{ mb: 2 }}
-          />
-          <Box sx={{ display: "flex", gap: 2 }}>
-            <FormControl sx={{ flex: 1 }}>
-              <InputLabel id="frequency-label">Frequency</InputLabel>
-              <Select
-                labelId="frequency-label"
-                id="frequency-code"
-                value={frequency}
-                label="Frequency"
-                onChange={(e) => setFrequency(e.target.value)}
-              >
-                <MenuItem key={"daily"} value={"daily"}>
-                  Daily
-                </MenuItem>
-                <MenuItem key={"weekly"} value={"weekly"}>
-                  Weekly
-                </MenuItem>
-                <MenuItem key={"monthly"} value={"monthly"}>
-                  Monthly
-                </MenuItem>
-              </Select>
-            </FormControl>
-            <Button
-              variant="contained"
-              color="primary"
-              sx={{ flex: 1 }}
-              onClick={async (e) => {
-                await attemptContinue(e);
+          <Box p={4} component="form">
+            <TextField
+              id="name"
+              placeholder="Name"
+              name="name"
+              onChange={(e) => {
+                setName(e.target.value);
               }}
-              disabled={loading}
-            >
-              Submit
-            </Button>
+              autoComplete="name"
+              margin="normal"
+              variant="outlined"
+              fullWidth
+              required
+              sx={{ mb: 2 }}
+            />
+            <Box sx={{ flexGrow: 1 }}>
+              <Grid container spacing={2} alignItems="center">
+                <Grid item xs={4}>
+                  <FormControl fullWidth>
+                    <InputLabel id="country-code-label">
+                      Country Code
+                    </InputLabel>
+                    <Select
+                      labelId="country-code-label"
+                      id="country-code"
+                      value={countryCode}
+                      label="Country Code"
+                      onChange={(e) => setCountryCode(e.target.value)}
+                    >
+                      {countryCodes.map((country) => (
+                        <MenuItem key={country.code} value={country.code}>
+                          {country.code} ({country.country})
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid item xs={8}>
+                  <TextField
+                    id="phoneNumber"
+                    placeholder="Phone number"
+                    type="tel"
+                    name="phoneNumber"
+                    onChange={(e) => {
+                      let inputPhoneNumber = e.target.value;
+                      inputPhoneNumber = inputPhoneNumber.replace(/\D/g, "");
+
+                      if (inputPhoneNumber.length < 10) {
+                        setPhoneNumberError(true);
+                        setPhoneNumberHelperText(
+                          "Please enter a valid phone number."
+                        );
+                        return;
+                      }
+
+                      setPhoneNumber(inputPhoneNumber);
+                      setPhoneNumberError(false);
+                      setPhoneNumberHelperText("");
+                    }}
+                    helperText={phoneNumberHelperText}
+                    error={phoneNumberError}
+                    variant="outlined"
+                    fullWidth
+                    required
+                    InputProps={{ sx: { height: "56px" } }}
+                  />
+                </Grid>
+              </Grid>
+            </Box>
+            <TextField
+              id="goals"
+              placeholder="Your goals"
+              name="goals"
+              onChange={(e) => {
+                setGoals(e.target.value);
+              }}
+              multiline
+              rows={4}
+              margin="normal"
+              variant="outlined"
+              fullWidth
+              required
+              sx={{ mb: 2 }}
+            />
+            <Box sx={{ display: "flex", gap: 2 }}>
+              <FormControl sx={{ flex: 1 }}>
+                <InputLabel id="frequency-label">Frequency</InputLabel>
+                <Select
+                  labelId="frequency-label"
+                  id="frequency-code"
+                  value={frequency}
+                  label="Frequency"
+                  onChange={(e) => setFrequency(e.target.value)}
+                >
+                  <MenuItem key={"daily"} value={"daily"}>
+                    Daily
+                  </MenuItem>
+                  <MenuItem key={"weekly"} value={"weekly"}>
+                    Weekly
+                  </MenuItem>
+                  <MenuItem key={"monthly"} value={"monthly"}>
+                    Monthly
+                  </MenuItem>
+                </Select>
+              </FormControl>
+              <Button
+                variant="contained"
+                color="primary"
+                sx={{ flex: 1 }}
+                onClick={async (e) => {
+                  await attemptContinue(e);
+                }}
+                disabled={loading}
+              >
+                Submit
+              </Button>
+            </Box>
           </Box>
         </Box>
-      </Box>
+        <RotatingMessageBlock />
+      </Container>
 
       <>
         <Snackbar

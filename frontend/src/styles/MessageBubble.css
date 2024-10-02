@@ -1,0 +1,41 @@
+.message-list-container {
+  position: relative;
+  width: 100%;
+  height: 475px;
+  background-color: #222;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: none;
+  border-radius: 20px;
+}
+
+@media (min-width: 768px) {
+  .message-list-container {
+    width: 30%;
+    display: block;
+  }
+}
+
+.messages-wrapper {
+  overflow: visible;
+  animation: animateContainer 45s linear forwards infinite;
+}
+
+@keyframes animateContainer {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+.message-bubble {
+  background-color: #444;
+  color: #fff;
+  padding: 10px 15px;
+  border-radius: 20px;
+  margin: 10px;
+  width: fit-content;
+  max-width: 100%;
+}
