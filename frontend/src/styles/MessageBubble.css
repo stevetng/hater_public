@@ -5,7 +5,7 @@
   background-color: #222;
   overflow: hidden;
   box-sizing: border-box;
-  display: none;
+  display: block;
   border-radius: 20px;
 }
 

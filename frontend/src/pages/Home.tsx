@@ -66,10 +66,7 @@ export default function Home(): JSX.Element {
       sx={{
         marginTop: (x) => x.spacing(3),
         marginBottom: (x) => x.spacing(3),
-        backgroundColor: "#f0f4f8",
         padding: (x) => x.spacing(4),
-        borderRadius: 2,
-        boxShadow: 3,
       }}
     >
       <Box sx={{ textAlign: "center", mb: 4 }}>

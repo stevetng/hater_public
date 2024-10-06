@@ -11,7 +11,7 @@ function App() {
     <div className="app-wrapper">
       <Box
         sx={{
-          background: "linear-gradient(to bottom right, #0000ff, #7fffd4)",
+          background: "linear-gradient(to bottom right, #d4d4ff, #d4daff)",
           padding: (x) => x.spacing(3),
           minHeight: "90vh",
           display: "flex",

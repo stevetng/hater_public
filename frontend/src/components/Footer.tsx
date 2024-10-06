@@ -9,7 +9,7 @@ export function Footer(): JSX.Element {
         py={4}
         sx={{
           width: "100%",
-          backgroundColor: "#333",
+          backgroundColor: "#6c74a6",
           color: "#fff",
           textAlign: "center",
         }}
