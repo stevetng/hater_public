@@ -4,7 +4,7 @@ var mongoose = require("mongoose");
 const User = require("../models/userModel");
 const Message = require("../models/messageModel");
 const twilio = require("twilio");
-const Anthropic = require("@anthropic-ai/sdk");
+const { generateInsults } = require("./insultGeneration");
 
 require("dotenv").config();
 
@@ -13,53 +13,7 @@ const twilioClient = twilio(
   process.env.TWILIO_AUTH_TOKEN
 );
 
-const anthropic = new Anthropic({
-  apiKey: process.env.CLAUDE_API_KEY,
-});
-
-function getClaudeFormattedInsultsFromList(aShortListOfInsults) {
-  let myBaseString = "";
-  for (let i = 0; i < aShortListOfInsults.length; i++) {
-    myBaseString += `<${i}> ${aShortListOfInsults[i]} </${i}>\n`;
-  }
-  myBaseString += `<${aShortListOfInsults.length}>`;
-  return myBaseString;
-}
-
-async function retryQuery(aInitialConversation) {
-  const msg = await anthropic.messages.create({
-    model: "claude-3-5-sonnet-20240620",
-    max_tokens: 8192,
-    messages: aInitialConversation,
-  });
-
-  if (msg.content && msg.content[0] && msg.content[0].length > 4) {
-    console.log("response from claude: " + msg.content);
-    const myResponse = `${aInitialConversation[1].content
-      .split("\n")
-      .pop()}`.concat(msg.content[0].text);
-
-    return myResponse;
-  } else {
-    console.log("Claude failure: " + msg.content);
-    throw new Error("Failed to get message from Claude");
-  }
-}
-
-function parseResponse(aResponse) {
-  const myBracketRegex = /<(\d+)>(.*?)<\/\1>/g;
-  if (typeof aResponse !== "string") {
-    console.error("aResponse is not a string:", aResponse);
-    return [];
-  }
-  const myMatches = aResponse.matchAll(myBracketRegex);
-  const myFinalResponses = Array.from(myMatches, (match) =>
-    match[2].trim()
-  ).filter((response) => response != "");
-  return myFinalResponses;
-}
-
-function uploadPhrases(aUser, aListOfAdvice) {
+exports.uploadPhrases = function (aUser, aListOfAdvice) {
   // Set initial delivery date to tomorrow
   let myDeliveryDate = new Date();
 
@@ -80,7 +34,7 @@ function uploadPhrases(aUser, aListOfAdvice) {
     });
     myMessage.save();
   }
-}
+};
 
 // retrieve single user's profile with matching id
 exports.get_profile = async function (req, res) {
@@ -124,61 +78,19 @@ exports.create_profile = async function (req, res) {
     }
   });
 
-  const myUserGoals = req.body.goals;
-  const myStarterInsults = [
-    "Sweat more, complain less, you lazy fuck",
-    "Your job isn't finished until it's done perfectly, so stop half-assing it, you lazy fuck",
-    "Your work ethic should speak louder than your words, so let your actions do the talking",
-    "Stop waiting for opportunities. Create them, you passive piece of shit",
-    "Your paycheck reflects your effort. Increase both, or stay a broke loser",
-  ];
-  let myIterationInsults = myStarterInsults;
-  const phrasesToGenerateAtOnce =
-    new_user.messagingFrequency == "daily"
-      ? 30 + myStarterInsults.length // 1 month before re-generating insults
-      : new_user.messagingFrequency == "weekly"
-      ? 16 + myStarterInsults.length // 4 months before re-generating insults
-      : 4 + myStarterInsults.length; // 4 months before re-generating insults
-  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinct phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
+  var myNewConversation = new Conversation({
+    username: new_user.name,
+    phone: new_user.phone,
+    messages: [],
+  });
 
-  let myPiecesOfAdvice = [];
-  const myMaxRetries = 5;
-  let myRetries = 0;
+  myNewConversation.save();
 
-  while (
-    myPiecesOfAdvice.length < phrasesToGenerateAtOnce &&
-    myRetries < myMaxRetries
-  ) {
-    console.log("performing get. current length is " + myPiecesOfAdvice.length);
+  const myPiecesOfAdvice = await generateInsults(
+    req.body.goals,
+    new_user.messagingFrequency
+  );
 
-    const claudePromptPrefilledResponse =
-      `Assistant: sure!\n` +
-      getClaudeFormattedInsultsFromList(myIterationInsults);
-    let myMessages = [
-      { role: "user", content: promptWithGoals },
-      { role: "assistant", content: claudePromptPrefilledResponse },
-    ];
-
-    try {
-      const mySecondaryResponse = await retryQuery(myMessages);
-      const mySecondaryPiecesOfAdvice = parseResponse(mySecondaryResponse);
-      if (mySecondaryPiecesOfAdvice.length > 0) {
-        myPiecesOfAdvice.push(...mySecondaryPiecesOfAdvice);
-        myIterationInsults = mySecondaryPiecesOfAdvice;
-      } else {
-        throw new Error("Did not receive any responses from this iteration");
-      }
-    } catch (err) {
-      console.log(
-        "received error: " +
-          err.message +
-          "\n going to retry starting with original insults"
-      );
-      myIterationInsults = myStarterInsults;
-    }
-
-    myRetries += 1;
-  }
   console.log("total pieces of advice: " + myPiecesOfAdvice);
   console.log("num pieces of advice: " + myPiecesOfAdvice.length);
 

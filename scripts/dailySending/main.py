@@ -12,57 +12,123 @@ theAuthToken = os.getenv('AUTH_TOKEN')
 theTwilioNumber = os.getenv('TWILIO_NUMBER')
 theAtlasConnectionString = os.getenv('ATLAS_CONNECTION_STRING')
 
-def get_numbers():
-    try:
-        myClient = pymongo.MongoClient(theAtlasConnectionString)
-    except pymongo.errors.ConfigurationError:
-        print("An Invalid URI host error was received. Is your Atlas host name correct in your connection string?")
-        sys.exit(1)
-
-    myMongoDb = myClient.test
+def get_active_users_messages(myMongoDbClient):
+    myMongoDb = myMongoDbClient.test
     myUserCollection = myMongoDb["users"]
 
-    myUsers = myUserCollection.find()
+    myPreparedMessages = list(myUserCollection.aggregate([
+        {"$match": {"active": True}},
+        # Join with myPhraseCollection based on phone number
+        {"$lookup": {
+            "from": "messages",
+            "localField": "phone",
+            "foreignField": "phone",
+            "as": "phrases"
+        }},
+        # Unwind the phrases to work with them individually
+        {"$unwind": "$phrases"},
+        # Filter phrases by today's date
+        {"$match": {"phrases.deliveryDate": datetime.today().strftime("%Y-%m-%d")}},
+        {"$project": {
+            "phone": 1,
+            "phrases": 1
+        }}
+    ]))
 
-    if not myUsers:
-        print("No documents found.")
+    return myPreparedMessages
 
-    return myUsers
+def send_active_users_messages(myTwilioClient, aPreparedMessages):
+    for myPreparedMessage in aPreparedMessages:
+        print("sending %s to %s on %s" %(myPreparedMessage['content'], myPreparedMessage['username'], myPreparedMessage['phone']))
+        message = myTwilioClient.messages.create(
+            to=myPreparedMessage['phone'],
+            from_=theTwilioNumber,
+            body=myPreparedMessage['content']
+        )
 
-def get_insult(aPhoneNumber):
-    try:
-        myClient = pymongo.MongoClient(theAtlasConnectionString)
-    except pymongo.errors.ConfigurationError:
-        print("An Invalid URI host error was received. Is your Atlas host name correct in your connection string?")
-        sys.exit(1)
+def update_sent_messages(myMongoDbClient, aPreparedMessages):
+    myMongoDb = myMongoDbClient.test
+    myConversationsCollection = myMongoDb["conversations"]
 
-    myMongoDb = myClient.test
-    myPhraseCollection = myMongoDb["messages"]
-    myPhrase = myPhraseCollection.find_one({"deliveryDate": datetime.today().strftime("%Y-%m-%d"), "phone": aPhoneNumber})
+    for myPreparedMessage in aPreparedMessages:
+        myConversationsCollection.update_one({"phone": myPreparedMessage['phone']}, {"$push": {"content": myPreparedMessage['content'], "createdAt": datetime.now(), "sentBy": "system"}})
 
-    return myPhrase
+
+def get_active_users_with_no_future_messages(myMongoDbClient):
+    myMongoDb = myMongoDbClient.test
+    myUserCollection = myMongoDb["users"]
+
+    myUsersWithoutMessages = list(myUserCollection.aggregate([
+        {"$match": {"active": True}},
+        # Join with myPhraseCollection based on phone number
+        {"$lookup": {
+            "from": "messages",
+            "localField": "phone",
+            "foreignField": "phone",
+            "as": "phrases"
+        }},
+        # Unwind the joined phrases array to work with individual phrases
+        {"$unwind": {
+            "path": "$phrases",
+            "preserveNullAndEmptyArrays": True  # Keeps users without any matching phrases
+        }},
+        {"$match": {
+            "$or": [
+                {"phrases": None},  # No matching message
+                {"phrases.deliveryDate": {"$gt": datetime.today().strftime("%Y-%m-%d")}}
+            ]
+        }},
+        {"$project": {
+            "phone": 1,
+            "name": 1
+        }}
+    ]))
+
+    return myUsersWithoutMessages
+
+def send_and_update_message_renewals(myMongoDbClient, myTwilioClient, aUsersWithoutMessages):
+    for myUser in aUsersWithoutMessages:
+        message = myTwilioClient.messages.create(
+            to=myUser['phone'],
+            from_=theTwilioNumber,
+            body="What're your new goals"
+        )
+    update_renewal_messages(myMongoDbClient, aUsersWithoutMessages)
+
+def update_renewal_messages(myMongoDbClient, aUsersWithoutMessages):
+    myMongoDb = myMongoDbClient.test
+    myConversationsCollection = myMongoDb["conversations"]
+
+    for myUser in aUsersWithoutMessages:
+        myConversationsCollection.update_one({"phone": myUser['phone']}, {"$push": {"content": "What're your new goals", "createdAt": datetime.now(), "sentBy": "system"}})
 
 # google cloud functions pass in a request to the function
 def send_insult(_):
-    client = Client(theAccountSid, theAuthToken)
-    myUsers = get_numbers()
+    myTwilioClient = Client(theAccountSid, theAuthToken)
 
-    for myUser in myUsers:
-        if (myUser['active']):
+    try:
+        myMongoDbClient = pymongo.MongoClient(theAtlasConnectionString)
+    except pymongo.errors.ConfigurationError:
+        print("An Invalid URI host error was received. Is your Atlas host name correct in your connection string?")
+        sys.exit(1)
 
-            myInsult = get_insult(myUser['phone'])
-            if not myInsult or myInsult == "":
-                print("Out of insults") # or an off day (if user selected weekly/monthly messaging frequency)
-                continue
+    # get all messages to be sent today where the user is active
+    myPreparedMessages = get_active_users_messages(myMongoDbClient)
 
-            myUserPhone = myUser['phone']
-            myUserName = myUser['name']
-            print("sending %s to %s on %s" %(myInsult['content'], myUserName, myUserPhone))
-            message = client.messages.create(
-                to=myUserPhone,
-                from_=theTwilioNumber,
-                body=myInsult['content']
-            )
+    # send the messages to the users
+    send_active_users_messages(myTwilioClient, myPreparedMessages)
+
+    # update the sent messages in the database
+    update_sent_messages(myMongoDbClient, myPreparedMessages)
+
+    # get all active users where there are no more messages to be sent in the future
+    myUsersWithoutMessages = get_active_users_with_no_future_messages(myMongoDbClient)
+
+    # send a message to the user asking if they want to continue receiving messages
+    # update the sent messages in the database
+    print('users without messages', len(myUsersWithoutMessages))
+    send_and_update_message_renewals(myMongoDbClient, myTwilioClient, myUsersWithoutMessages)
+
     return "Done with sending messages"
     
 # if __name__ == "__main__":

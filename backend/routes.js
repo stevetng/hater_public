@@ -2,7 +2,11 @@
 const router = require("express").Router();
 const express = require("express");
 const user = require("./controllers/user");
+const Conversation = require("./models/conversationModel");
+const User = require("./models/userModel");
 const { MessagingResponse } = require("twilio").twiml;
+const { generateInsults } = require("./controllers/insultGeneration");
+
 require("dotenv").config();
 
 // Health Test
@@ -34,20 +38,59 @@ const urlencodedParser = express.urlencoded({ extended: true });
 router.route("/sms").post(urlencodedParser, (req, res) => {
   const myTwilioMessagingResponse = new MessagingResponse();
   const receivedMessage = req.body.Body;
+  Conversation.update_one(
+    { phone: req.body.Author },
+    {
+      $push: {
+        content: req.body.Body,
+        createdAt: new Date(),
+        sentBy: "user",
+      },
+    }
+  );
 
+  const myUser = User.findOne({ phone: req.body.Author });
+
+  let myReply = "";
   if (receivedMessage.toLowerCase() == "stop") {
     try {
       user.unsubscribe(req.body.Author);
-      myTwilioMessagingResponse.message("Ack, you've been unsubscribed");
+      myReply = "Ack, you've been unsubscribed";
     } catch (err) {
-      myTwilioMessagingResponse.message(
-        "Sorry, we had an issue unsubscribing you. Please try our website instead"
-      );
+      myReply =
+        "Sorry, we had an issue unsubscribing you. Please try our website instead";
     }
   } else {
-    myTwilioMessagingResponse.message("Sorry, didn't get that");
+    // for this, we probably want to respond to the webhook *relatively* quickly
+    Conversation.find_one({ phone: req.body.Author }, (err, conversation) => {
+      if (err) {
+        console.log(err);
+        myReply = "Sorry, didn't get that";
+      } else {
+        for (let i = conversation.content.length - 1; i >= 0; i--) {
+          if (conversation.content[i].sentBy == "system") {
+            if (lastMessage.toLowerCase() == "what're your new goals") {
+              const myNewInsults = generateInsults(
+                req.body.Body,
+                myUser.messagingFrequency
+              );
+              user.uploadPhrases(myUser, myNewInsults);
+              myReply = "Got it";
+            } else {
+              myReply = "Sorry, didn't get that";
+            }
+            break;
+          }
+        }
+      }
+    });
   }
 
+  myTwilioMessagingResponse.message(myReply);
+  Conversation.update_one(
+    { phone: req.body.Author },
+    { $push: { content: myReply, createdAt: new Date(), sentBy: "system" } }
+  );
   res.type("text/xml").send(myTwilioMessagingResponse.toString());
 });
 // #endregion
