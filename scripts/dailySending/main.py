@@ -39,11 +39,11 @@ def get_active_users_messages(myMongoDbClient):
 
 def send_active_users_messages(myTwilioClient, aPreparedMessages):
     for myPreparedMessage in aPreparedMessages:
-        print("sending %s to %s on %s" %(myPreparedMessage['content'], myPreparedMessage['username'], myPreparedMessage['phone']))
+        print("sending %s to %s on %s" %(myPreparedMessage['phrases']['content'], myPreparedMessage['phrases']['username'], myPreparedMessage['phrases']['phone']))
         message = myTwilioClient.messages.create(
             to=myPreparedMessage['phone'],
             from_=theTwilioNumber,
-            body=myPreparedMessage['content']
+            body=myPreparedMessage['phrases']['content']
         )
 
 def update_sent_messages(myMongoDbClient, aPreparedMessages):
@@ -51,7 +51,7 @@ def update_sent_messages(myMongoDbClient, aPreparedMessages):
     myConversationsCollection = myMongoDb["conversations"]
 
     for myPreparedMessage in aPreparedMessages:
-        myConversationsCollection.update_one({"phone": myPreparedMessage['phone']}, {"$push": {"content": myPreparedMessage['content'], "createdAt": datetime.now(), "sentBy": "system"}})
+        myConversationsCollection.update_one({"phone": myPreparedMessage['phone']}, {"$push": {"messages": {"content": myPreparedMessage['phrases']['content'], "createdAt": datetime.now(), "sentBy": "system"}}})
 
 
 def get_active_users_with_no_future_messages(myMongoDbClient):
@@ -67,17 +67,17 @@ def get_active_users_with_no_future_messages(myMongoDbClient):
             "foreignField": "phone",
             "as": "phrases"
         }},
-        # Unwind the joined phrases array to work with individual phrases
-        {"$unwind": {
-            "path": "$phrases",
-            "preserveNullAndEmptyArrays": True  # Keeps users without any matching phrases
+        {"$addFields": {
+            "unsentMessages": {
+                "$filter": {
+                    "input": "$phrases",
+                    "as": "phrase",
+                    "cond": {"$gt": ["$$phrase.deliveryDate", datetime.today().strftime("%Y-%m-%d")]}
+                }
+            }
         }},
-        {"$match": {
-            "$or": [
-                {"phrases": None},  # No matching message
-                {"phrases.deliveryDate": {"$gt": datetime.today().strftime("%Y-%m-%d")}}
-            ]
-        }},
+        # Match users with no unsent messages (empty unsentMessages array)
+        {"$match": {"unsentMessages": {"$size": 0}}},
         {"$project": {
             "phone": 1,
             "name": 1
@@ -88,6 +88,7 @@ def get_active_users_with_no_future_messages(myMongoDbClient):
 
 def send_and_update_message_renewals(myMongoDbClient, myTwilioClient, aUsersWithoutMessages):
     for myUser in aUsersWithoutMessages:
+        print("sending renewal message to %s" %(myUser['phone']))
         message = myTwilioClient.messages.create(
             to=myUser['phone'],
             from_=theTwilioNumber,
@@ -100,7 +101,7 @@ def update_renewal_messages(myMongoDbClient, aUsersWithoutMessages):
     myConversationsCollection = myMongoDb["conversations"]
 
     for myUser in aUsersWithoutMessages:
-        myConversationsCollection.update_one({"phone": myUser['phone']}, {"$push": {"content": "What're your new goals", "createdAt": datetime.now(), "sentBy": "system"}})
+        myConversationsCollection.update_one({"phone": myUser['phone']}, {"$push": { "messages": {"content": "What're your new goals", "createdAt": datetime.now(), "sentBy": "system"}}})
 
 # google cloud functions pass in a request to the function
 def send_insult(_):
