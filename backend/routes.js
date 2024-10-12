@@ -38,13 +38,15 @@ const urlencodedParser = express.urlencoded({ extended: true });
 router.route("/sms").post(urlencodedParser, (req, res) => {
   const myTwilioMessagingResponse = new MessagingResponse();
   const receivedMessage = req.body.Body;
-  Conversation.update_one(
+  Conversation.updateOne(
     { phone: req.body.Author },
     {
       $push: {
-        content: req.body.Body,
-        createdAt: new Date(),
-        sentBy: "user",
+        messages: {
+          content: req.body.Body,
+          createdAt: new Date(),
+          sentBy: "user",
+        },
       },
     }
   );
@@ -62,14 +64,17 @@ router.route("/sms").post(urlencodedParser, (req, res) => {
     }
   } else {
     // for this, we probably want to respond to the webhook *relatively* quickly
-    Conversation.find_one({ phone: req.body.Author }, (err, conversation) => {
+    Conversation.findOne({ phone: req.body.Author }, (err, conversation) => {
       if (err) {
         console.log(err);
         myReply = "Sorry, didn't get that";
       } else {
-        for (let i = conversation.content.length - 1; i >= 0; i--) {
-          if (conversation.content[i].sentBy == "system") {
-            if (lastMessage.toLowerCase() == "what're your new goals") {
+        for (let i = conversation.messages.length - 1; i >= 0; i--) {
+          if (conversation.messages[i].sentBy == "system") {
+            if (
+              conversation.messages[i].content.toLowerCase() ==
+              "what're your new goals"
+            ) {
               const myNewInsults = generateInsults(
                 req.body.Body,
                 myUser.messagingFrequency
@@ -87,9 +92,13 @@ router.route("/sms").post(urlencodedParser, (req, res) => {
   }
 
   myTwilioMessagingResponse.message(myReply);
-  Conversation.update_one(
+  Conversation.updateOne(
     { phone: req.body.Author },
-    { $push: { content: myReply, createdAt: new Date(), sentBy: "system" } }
+    {
+      $push: {
+        messages: { content: myReply, createdAt: new Date(), sentBy: "system" },
+      },
+    }
   );
   res.type("text/xml").send(myTwilioMessagingResponse.toString());
 });
