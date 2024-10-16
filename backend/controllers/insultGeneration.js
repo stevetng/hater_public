@@ -25,7 +25,6 @@ async function retryQuery(aInitialConversation) {
   });
 
   if (msg.content && msg.content[0] && msg.content[0].text.length > 4) {
-    console.log("response from claude: " + msg.content);
     const myResponse = `${aInitialConversation[1].content
       .split("\n")
       .pop()}`.concat(msg.content[0].text);
@@ -98,7 +97,7 @@ async function generateInsults(aGoals, aMessagingFrequency) {
     } catch (err) {
       console.log(
         "received error: " +
-          err.message +
+          err +
           "\n going to retry starting with original insults"
       );
       myIterationInsults = myStarterInsults;

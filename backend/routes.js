@@ -64,34 +64,32 @@ router.route("/sms").post(urlencodedParser, async (req, res) => {
     }
   } else {
     // for this, we probably want to respond to the webhook *relatively* quickly
-    Conversation.findOne(
-      { phone: req.body.From },
-      async (err, conversation) => {
-        if (err) {
-          console.log(err);
-          myReply = "Sorry, didn't get that";
-        } else {
-          for (let i = conversation.messages.length - 1; i >= 0; i--) {
-            if (conversation.messages[i].sentBy == "system") {
-              if (
-                conversation.messages[i].content.toLowerCase() ==
-                "what're your new goals"
-              ) {
-                const myNewInsults = await generateInsults(
-                  req.body.Body,
-                  myUser.messagingFrequency
-                );
-                await user.uploadPhrases(myUser, myNewInsults);
-                myReply = "Got it";
-              } else {
-                myReply = "Sorry, didn't get that";
-              }
-              break;
-            }
+    const myConversation = await Conversation.findOne({ phone: req.body.From });
+
+    if (myUser) {
+      for (let i = myConversation.messages.length - 1; i >= 0; i--) {
+        if (myConversation.messages[i].sentBy == "system") {
+          if (
+            myConversation.messages[i].content.toLowerCase() ==
+            "what're your new goals"
+          ) {
+            const myNewInsults = await generateInsults(
+              req.body.Body,
+              myUser.messagingFrequency
+            );
+            console.log("generated insults", myNewInsults.length);
+            await user.uploadPhrases(myUser, myNewInsults);
+            myReply = "Got it";
+          } else {
+            myReply = "Sorry, didn't get that";
           }
+          console.log("Replying with", myReply);
+          break;
         }
       }
-    );
+    } else {
+      myReply = "Sorry, didn't get that";
+    }
   }
 
   myTwilioMessagingResponse.message(myReply);
