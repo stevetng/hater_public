@@ -13,7 +13,7 @@ const twilioClient = twilio(
   process.env.TWILIO_AUTH_TOKEN
 );
 
-exports.uploadPhrases = function (aUser, aListOfAdvice) {
+exports.uploadPhrases = async function (aUser, aListOfAdvice) {
   // Set initial delivery date to tomorrow
   let myDeliveryDate = new Date();
 
@@ -95,7 +95,7 @@ exports.create_profile = async function (req, res) {
   console.log("num pieces of advice: " + myPiecesOfAdvice.length);
 
   // upload these to mongodb w/ dates scheduled for sending
-  uploadPhrases(new_user, myPiecesOfAdvice);
+  await uploadPhrases(new_user, myPiecesOfAdvice);
 };
 
 exports.unsubscribe = async function (aPhoneNumber) {

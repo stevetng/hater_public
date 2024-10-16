@@ -35,11 +35,11 @@ const urlencodedParser = express.urlencoded({ extended: true });
 // the webhook should point at the backend server @ /sms
 
 // each message can be found at Monitor --> Logs --> Messaging --> should show the results of the backend
-router.route("/sms").post(urlencodedParser, (req, res) => {
+router.route("/sms").post(urlencodedParser, async (req, res) => {
   const myTwilioMessagingResponse = new MessagingResponse();
   const receivedMessage = req.body.Body;
-  Conversation.updateOne(
-    { phone: req.body.Author },
+  await Conversation.updateOne(
+    { phone: req.body.From },
     {
       $push: {
         messages: {
@@ -51,12 +51,12 @@ router.route("/sms").post(urlencodedParser, (req, res) => {
     }
   );
 
-  const myUser = User.findOne({ phone: req.body.Author });
+  const myUser = await User.findOne({ phone: req.body.From });
 
   let myReply = "";
   if (receivedMessage.toLowerCase() == "stop") {
     try {
-      user.unsubscribe(req.body.Author);
+      user.unsubscribe(req.body.From);
       myReply = "Ack, you've been unsubscribed";
     } catch (err) {
       myReply =
@@ -64,36 +64,39 @@ router.route("/sms").post(urlencodedParser, (req, res) => {
     }
   } else {
     // for this, we probably want to respond to the webhook *relatively* quickly
-    Conversation.findOne({ phone: req.body.Author }, (err, conversation) => {
-      if (err) {
-        console.log(err);
-        myReply = "Sorry, didn't get that";
-      } else {
-        for (let i = conversation.messages.length - 1; i >= 0; i--) {
-          if (conversation.messages[i].sentBy == "system") {
-            if (
-              conversation.messages[i].content.toLowerCase() ==
-              "what're your new goals"
-            ) {
-              const myNewInsults = generateInsults(
-                req.body.Body,
-                myUser.messagingFrequency
-              );
-              user.uploadPhrases(myUser, myNewInsults);
-              myReply = "Got it";
-            } else {
-              myReply = "Sorry, didn't get that";
+    Conversation.findOne(
+      { phone: req.body.From },
+      async (err, conversation) => {
+        if (err) {
+          console.log(err);
+          myReply = "Sorry, didn't get that";
+        } else {
+          for (let i = conversation.messages.length - 1; i >= 0; i--) {
+            if (conversation.messages[i].sentBy == "system") {
+              if (
+                conversation.messages[i].content.toLowerCase() ==
+                "what're your new goals"
+              ) {
+                const myNewInsults = await generateInsults(
+                  req.body.Body,
+                  myUser.messagingFrequency
+                );
+                await user.uploadPhrases(myUser, myNewInsults);
+                myReply = "Got it";
+              } else {
+                myReply = "Sorry, didn't get that";
+              }
+              break;
             }
-            break;
           }
         }
       }
-    });
+    );
   }
 
   myTwilioMessagingResponse.message(myReply);
   Conversation.updateOne(
-    { phone: req.body.Author },
+    { phone: req.body.From },
     {
       $push: {
         messages: { content: myReply, createdAt: new Date(), sentBy: "system" },

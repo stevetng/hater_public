@@ -24,7 +24,7 @@ async function retryQuery(aInitialConversation) {
     messages: aInitialConversation,
   });
 
-  if (msg.content && msg.content[0] && msg.content[0].length > 4) {
+  if (msg.content && msg.content[0] && msg.content[0].text.length > 4) {
     console.log("response from claude: " + msg.content);
     const myResponse = `${aInitialConversation[1].content
       .split("\n")
@@ -62,9 +62,9 @@ async function generateInsults(aGoals, aMessagingFrequency) {
   let myIterationInsults = myStarterInsults;
   const phrasesToGenerateAtOnce =
     aMessagingFrequency == "daily"
-      ? 30 + myStarterInsults.length // 1 month before re-generating insults
+      ? 20 + myStarterInsults.length // 1 month before re-generating insults
       : aMessagingFrequency == "weekly"
-      ? 16 + myStarterInsults.length // 4 months before re-generating insults
+      ? 4 + myStarterInsults.length // 1 month before re-generating insults
       : 4 + myStarterInsults.length; // 4 months before re-generating insults
   var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinct phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
 
@@ -103,9 +103,10 @@ async function generateInsults(aGoals, aMessagingFrequency) {
       );
       myIterationInsults = myStarterInsults;
     }
-
     myRetries += 1;
   }
+
+  return myPiecesOfAdvice;
 }
 
 module.exports = {
