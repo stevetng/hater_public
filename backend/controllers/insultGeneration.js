@@ -52,11 +52,15 @@ function parseResponse(aResponse) {
 async function generateInsults(aGoals, aMessagingFrequency) {
   const myUserGoals = aGoals;
   const myStarterInsults = [
-    "Sweat more, complain less, you lazy fuck",
-    "Your job isn't finished until it's done perfectly, so stop half-assing it, you lazy fuck",
-    "Your work ethic should speak louder than your words, so let your actions do the talking",
-    "Stop waiting for opportunities. Create them, you passive piece of shit",
-    "Your paycheck reflects your effort. Increase both, or stay a broke loser",
+    "You spend more time watching yc youtube videos than building your startup - find the time to build.",
+    "Your startup dreams are worth shit if you're sitting on your ass scrolling Twitter instead of coding.",
+    "Every time you watch another How I Built a $1M Company video, some other hustler is actually building their product while you play pretend founder.",
+    "You think Paul Graham's gonna descend from heaven and hand you Series A funding while you're binge-watching startup podcasts? F*ck no.",
+    "Oh, you're projecting that V3? More like projecting your insecurities while avoiding the hard work of actually getting on the wall, you crash pad princess.",
+    "Watching Alex Honnold documentaries while sitting on your couch doesn't make you a climber, it makes you a fucking spectator.",
+    "Oh, you don't have time to practice? Funny how you have 2 hours to binge Netflix but can't find 15 fucking minutes to pick up those juggling balls.",
+    "Oh, you're planning your study schedule for the 47th time? Your color-coded Excel sheet isn't gonna raise your score by a single f*cking point.",
+    "Your future doctor Instagram bio is a joke if you can't even commit to 6 hours of focused study time, you healthcare hobbyist."
   ];
   let myIterationInsults = myStarterInsults;
   const phrasesToGenerateAtOnce =
@@ -65,7 +69,7 @@ async function generateInsults(aGoals, aMessagingFrequency) {
       : aMessagingFrequency == "weekly"
       ? 4 + myStarterInsults.length // 1 month before re-generating insults
       : 4 + myStarterInsults.length; // 4 months before re-generating insults
-  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinct phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
+  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinctm specific phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
 
   let myPiecesOfAdvice = [];
   const myMaxRetries = 5;
