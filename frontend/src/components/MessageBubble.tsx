@@ -2,26 +2,15 @@ import React, { useState, useEffect, useRef } from "react";
 import "../styles/MessageBubble.css";
 
 const theListOfMessages = [
-  "The difference between who you are and who you want to be is what you do, so do something, useless fuck",
-  "Your body can stand almost anything. It's your mind you have to convince, you weak-willed bitch",
-  "Your family's love isn't unconditional. Earn it, you ungrateful bastard",
-  "Stop treating your home like a hotel, you freeloading piece of shit",
-  "Your family's respect is earned, not given. Right now, you're earning jack shit",
-  "Take responsibility for your part in the relationship, you blame-shifting bastard",
-  "Your partner needs your best, not your excuses, so step up or step out",
-  "Are you inspiring your friends or dragging them down? Right now, you're dead weight",
-  "Be the friend who holds others accountable, not the one who lets them off the hook",
-  "Friendship is a two-way street. Contribute more, you selfish prick",
-  "Your job isn't just a paycheck, it's a fucking responsibility. Act like it",
-  "Stop complaining about your job and do something to improve it, you whiny bitch",
-  "Your career won't advance itself, so get off your ass and make it happen",
-  "Be irreplaceable or be replaced, you expendable fuck",
-  "Your mediocrity is holding you back. Strive for excellence or get left behind",
-  "Your passion project deserves more than just your spare time, you half-assed fuck",
-  "Are you really passionate, or just pretending? Stop lying to yourself, poser",
-  "Stop dreaming. Start doing, you lazy piece of shit",
-  "You haven't done enough until your passion project succeeds, so work harder, loser",
-  "Excuses kill dreams. Effort fuels them. So fuel up or shut up",
+    "You spend more time watching yc youtube videos than building your startup - find the time to build.",
+    "Your startup dreams are worth shit if you're sitting on your ass scrolling Twitter instead of coding.",
+    "Every time you watch another How I Built a $1M Company video, some other hustler is actually building their product while you play pretend founder.",
+    "You think Paul Graham's gonna descend from heaven and hand you Series A funding while you're binge-watching startup podcasts? F*ck no.",
+    "Oh, you're projecting that V3? More like projecting your insecurities while avoiding the hard work of actually getting on the wall, you crash pad princess.",
+    "Watching Alex Honnold documentaries while sitting on your couch doesn't make you a climber, it makes you a fucking spectator.",
+    "Oh, you don't have time to practice? Funny how you have 2 hours to binge Netflix but can't find 15 fucking minutes to pick up those juggling balls.",
+    "Oh, you're planning your study schedule for the 47th time? Your color-coded Excel sheet isn't gonna raise your score by a single f*cking point.",
+    "Your future doctor Instagram bio is a joke if you can't even commit to 6 hours of focused study time, you healthcare hobbyist."
 ];
 
 export function MessageBlob({ text }: { text: string }): JSX.Element {

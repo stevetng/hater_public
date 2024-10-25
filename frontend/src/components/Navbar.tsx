@@ -36,9 +36,9 @@ export function NavBar(props: AppBarProps): JSX.Element {
       <AppBar
         sx={{
           zIndex: (theme) => theme.zIndex.drawer + 1,
-          backgroundColor: "rgba(0, 0, 0, 0.5)",
+          backgroundColor: "rgba(0, 0, 0, 0)",
           backdropFilter: "blur(5px)",
-          color: "white",
+          color: "black",
           transition: "top 0.3s",
           top: show ? "0" : "-64px",
           boxShadow: "none",
@@ -47,8 +47,8 @@ export function NavBar(props: AppBarProps): JSX.Element {
         position="fixed"
         {...other}
       >
-        <Toolbar>
-          <Box sx={{ display: { xs: "none", sm: "block" } }}>
+        <Toolbar sx={{ borderBottom: '0.5px solid black' }}>
+          <Box sx={{ display: { xs: "none", sm: "block"} }}>
             <Link
               color="inherit"
               underline="none"
