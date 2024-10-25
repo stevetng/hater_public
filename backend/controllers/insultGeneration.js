@@ -69,7 +69,7 @@ async function generateInsults(aGoals, aMessagingFrequency) {
       : aMessagingFrequency == "weekly"
       ? 4 + myStarterInsults.length // 1 month before re-generating insults
       : 4 + myStarterInsults.length; // 4 months before re-generating insults
-  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinctm specific phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
+  var promptWithGoals = `Human: I need motivation to pursue my goals, but I'm not good at taking advice unless it's said harshly. Can you give me ${phrasesToGenerateAtOnce} creative, distinct specific phrases of advice to motivate me? Here's my problem: ${myUserGoals}. Please be vulgar`;
 
   let myPiecesOfAdvice = [];
   const myMaxRetries = 5;
