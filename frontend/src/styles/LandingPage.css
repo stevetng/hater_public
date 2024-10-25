@@ -1,9 +1,18 @@
-.signup-container {
+/* .signup-container {
   display: flex;
   flex-direction: column;
+} */
+
+body {
+  margin: 0;
+  font-family: "SF Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
+    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-@media (min-width: 768px) {
+/* @media (min-width: 768px) {
   .signup-container {
     flex-direction: row;
   }
@@ -17,4 +26,4 @@
   .signup-form {
     width: 70%;
   }
-}
+} */
