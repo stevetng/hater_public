@@ -3,6 +3,7 @@
 var mongoose = require("mongoose");
 const User = require("../models/userModel");
 const Message = require("../models/messageModel");
+const Conversation = require("../models/conversationModel");
 const twilio = require("twilio");
 const { generateInsults } = require("./insultGeneration");
 
@@ -95,7 +96,7 @@ exports.create_profile = async function (req, res) {
   console.log("num pieces of advice: " + myPiecesOfAdvice.length);
 
   // upload these to mongodb w/ dates scheduled for sending
-  await uploadPhrases(new_user, myPiecesOfAdvice);
+  await exports.uploadPhrases(new_user, myPiecesOfAdvice);
 };
 
 exports.unsubscribe = async function (aPhoneNumber) {

@@ -41,7 +41,7 @@ def send_active_users_messages(myTwilioClient, aPreparedMessages):
     for myPreparedMessage in aPreparedMessages:
         print("sending %s to %s on %s" %(myPreparedMessage['phrases']['content'], myPreparedMessage['phrases']['username'], myPreparedMessage['phrases']['phone']))
         message = myTwilioClient.messages.create(
-            to=myPreparedMessage['phone'],
+            to=myPreparedMessage['phrases']['phone'],
             from_=theTwilioNumber,
             body=myPreparedMessage['phrases']['content']
         )
@@ -51,7 +51,7 @@ def update_sent_messages(myMongoDbClient, aPreparedMessages):
     myConversationsCollection = myMongoDb["conversations"]
 
     for myPreparedMessage in aPreparedMessages:
-        myConversationsCollection.update_one({"phone": myPreparedMessage['phone']}, {"$push": {"messages": {"content": myPreparedMessage['phrases']['content'], "createdAt": datetime.now(), "sentBy": "system"}}})
+        myConversationsCollection.update_one({"phone": myPreparedMessage['phrases']['phone']}, {"$push": {"messages": {"content": myPreparedMessage['phrases']['content'], "createdAt": datetime.now(), "sentBy": "system"}}})
 
 
 def get_active_users_with_no_future_messages(myMongoDbClient):
