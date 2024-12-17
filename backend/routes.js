@@ -78,6 +78,7 @@ router.route("/sms").post(urlencodedParser, async (req, res) => {
               myUser.messagingFrequency
             );
             console.log("generated insults", myNewInsults.length);
+            // TODO: add new goals to user... save old ones?
             await user.uploadPhrases(myUser, myNewInsults);
             myReply = "Got it";
           } else {

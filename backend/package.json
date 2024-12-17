@@ -25,6 +25,7 @@
     "mongoose": "^6.1.4",
     "nodemon": "^2.0.15",
     "request-promise": "^4.2.6",
-    "twilio": "^5.2.3"
+    "twilio": "^5.2.3",
+    "voyageai": "^0.0.3-1"
   }
 }

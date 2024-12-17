@@ -1,8 +1,13 @@
 "use strict";
 
 const Anthropic = require("@anthropic-ai/sdk");
+const theInsultCategories = require("./insultCategories.js");
+const theInsultBases = require("./insultBases.js");
+const theCategoryEmbeddings = require("./categoryEmbeddings.js");
 
 require("dotenv").config();
+
+const https = require("https");
 
 const anthropic = new Anthropic({
   apiKey: process.env.CLAUDE_API_KEY,
@@ -17,7 +22,7 @@ function getClaudeFormattedInsultsFromList(aShortListOfInsults) {
   return myBaseString;
 }
 
-async function retryQuery(aInitialConversation) {
+async function retryAnthropicQuery(aInitialConversation) {
   const msg = await anthropic.messages.create({
     model: "claude-3-5-sonnet-20240620",
     max_tokens: 8192,
@@ -36,7 +41,7 @@ async function retryQuery(aInitialConversation) {
   }
 }
 
-function parseResponse(aResponse) {
+function parseAnthropicResponse(aResponse) {
   const myBracketRegex = /<(\d+)>(.*?)<\/\1>/g;
   if (typeof aResponse !== "string") {
     console.error("aResponse is not a string:", aResponse);
@@ -49,20 +54,106 @@ function parseResponse(aResponse) {
   return myFinalResponses;
 }
 
+async function getEmbeddingOfGoals(aGoals) {
+  const myVoyageOptions = {
+    hostname: "api.voyageai.com",
+    path: "/v1/embeddings",
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.VOYAGE_API_KEY}`,
+    },
+    timeout: 10000,
+  };
+  console.log("api key: " + process.env.VOYAGE_API_KEY);
+
+  const myEmbeddingPostData = JSON.stringify({
+    input: aGoals,
+    model: "voyage-3",
+  });
+
+  return new Promise((resolve, reject) => {
+    const myVoyageReq = https.request(myVoyageOptions, (myVoyageRes) => {
+      let responseData = "";
+
+      myVoyageRes.setEncoding("utf8");
+
+      // Collect data chunks
+      myVoyageRes.on("data", (chunk) => {
+        responseData += chunk;
+      });
+
+      // Once all data is received
+      myVoyageRes.on("end", () => {
+        try {
+          const parsedData = JSON.parse(responseData);
+          const embeddings = parsedData.data.map((item) => item.embedding);
+          resolve(embeddings);
+        } catch (error) {
+          reject(`Error parsing response: ${error.message}`);
+        }
+      });
+    });
+
+    myVoyageReq.on("error", (e) => {
+      reject(`Problem with request: ${e.message}`);
+    });
+
+    // Write data to request body
+    myVoyageReq.write(myEmbeddingPostData);
+    myVoyageReq.end();
+  });
+}
+
+function cosineSimilarity(vecA, vecB) {
+  console.log(typeof vecA, vecA);
+  console.log(typeof vecB, vecB);
+  const dotProduct = vecA.reduce((sum, a, idx) => sum + a * vecB[idx], 0);
+  const magnitudeA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));
+  const magnitudeB = Math.sqrt(vecB.reduce((sum, b) => sum + b * b, 0));
+  console.log(dotProduct, magnitudeA, magnitudeB);
+  return dotProduct / (magnitudeA * magnitudeB);
+}
+
+function findClosestEmbedding(embeddings, inputEmbedding) {
+  let maxSimilarity = -Infinity;
+  let closestIndex = -1;
+
+  embeddings.forEach((embedding, idx) => {
+    const similarity = cosineSimilarity(embedding, inputEmbedding);
+    if (similarity > maxSimilarity) {
+      maxSimilarity = similarity;
+      closestIndex = idx;
+    }
+  });
+
+  return closestIndex;
+}
+
+async function getStarterInsults(aGoals) {
+  try {
+    const myGoalsEmbedding = await getEmbeddingOfGoals(aGoals);
+
+    const myClosestStarterInsultsIndex = findClosestEmbedding(
+      theCategoryEmbeddings,
+      myGoalsEmbedding[0]
+    );
+    console.log(
+      "Assigned category -- " +
+        theInsultCategories[myClosestStarterInsultsIndex]
+    );
+    return theInsultBases[myClosestStarterInsultsIndex];
+  } catch (aError) {
+    console.log("Error: " + aError);
+  }
+}
+
 async function generateInsults(aGoals, aMessagingFrequency) {
   const myUserGoals = aGoals;
-  const myStarterInsults = [
-    "You spend more time watching yc youtube videos than building your startup - find the time to build.",
-    "Your startup dreams are worth shit if you're sitting on your ass scrolling Twitter instead of coding.",
-    "Every time you watch another How I Built a $1M Company video, some other hustler is actually building their product while you play pretend founder.",
-    "You think Paul Graham's gonna descend from heaven and hand you Series A funding while you're binge-watching startup podcasts? F*ck no.",
-    "Oh, you're projecting that V3? More like projecting your insecurities while avoiding the hard work of actually getting on the wall, you crash pad princess.",
-    "Watching Alex Honnold documentaries while sitting on your couch doesn't make you a climber, it makes you a fucking spectator.",
-    "Oh, you don't have time to practice? Funny how you have 2 hours to binge Netflix but can't find 15 fucking minutes to pick up those juggling balls.",
-    "Oh, you're planning your study schedule for the 47th time? Your color-coded Excel sheet isn't gonna raise your score by a single f*cking point.",
-    "Your future doctor Instagram bio is a joke if you can't even commit to 6 hours of focused study time, you healthcare hobbyist."
-  ];
+  const myStarterInsults = await getStarterInsults(aGoals);
   let myIterationInsults = myStarterInsults;
+  console.log("starter insults: " + myStarterInsults);
+
   const phrasesToGenerateAtOnce =
     aMessagingFrequency == "daily"
       ? 20 + myStarterInsults.length // 1 month before re-generating insults
@@ -90,8 +181,9 @@ async function generateInsults(aGoals, aMessagingFrequency) {
     ];
 
     try {
-      const mySecondaryResponse = await retryQuery(myMessages);
-      const mySecondaryPiecesOfAdvice = parseResponse(mySecondaryResponse);
+      const mySecondaryResponse = await retryAnthropicQuery(myMessages);
+      const mySecondaryPiecesOfAdvice =
+        parseAnthropicResponse(mySecondaryResponse);
       if (mySecondaryPiecesOfAdvice.length > 0) {
         myPiecesOfAdvice.push(...mySecondaryPiecesOfAdvice);
         myIterationInsults = mySecondaryPiecesOfAdvice;
