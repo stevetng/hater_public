@@ -67,12 +67,21 @@ router.route("/sms").post(urlencodedParser, async (req, res) => {
     const myConversation = await Conversation.findOne({ phone: req.body.From });
 
     if (myUser) {
+      console.log(
+        "Found user & conversation: " +
+          myUser.name +
+          " " +
+          req.body.From +
+          " " +
+          myConversation.messages.length
+      );
       for (let i = myConversation.messages.length - 1; i >= 0; i--) {
         if (myConversation.messages[i].sentBy == "system") {
           if (
             myConversation.messages[i].content.toLowerCase() ==
             "what're your new goals"
           ) {
+            console.log("Found message sent by system asking for new goals");
             const myNewInsults = await generateInsults(
               req.body.Body,
               myUser.messagingFrequency
@@ -90,6 +99,12 @@ router.route("/sms").post(urlencodedParser, async (req, res) => {
       }
     } else {
       myReply = "Sorry, didn't get that";
+      console.warn(
+        "Received a message that didn't have a user associated with it: " +
+          req.body.From +
+          " " +
+          req.body.Body
+      );
     }
   }
 

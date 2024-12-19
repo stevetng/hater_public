@@ -65,7 +65,6 @@ async function getEmbeddingOfGoals(aGoals) {
     },
     timeout: 10000,
   };
-  console.log("api key: " + process.env.VOYAGE_API_KEY);
 
   const myEmbeddingPostData = JSON.stringify({
     input: aGoals,
@@ -106,12 +105,9 @@ async function getEmbeddingOfGoals(aGoals) {
 }
 
 function cosineSimilarity(vecA, vecB) {
-  console.log(typeof vecA, vecA);
-  console.log(typeof vecB, vecB);
   const dotProduct = vecA.reduce((sum, a, idx) => sum + a * vecB[idx], 0);
   const magnitudeA = Math.sqrt(vecA.reduce((sum, a) => sum + a * a, 0));
   const magnitudeB = Math.sqrt(vecB.reduce((sum, b) => sum + b * b, 0));
-  console.log(dotProduct, magnitudeA, magnitudeB);
   return dotProduct / (magnitudeA * magnitudeB);
 }
 
